@@ -3,7 +3,7 @@ import {WHATSAPP_ASSISTANT_MODULE} from "../src/lib/planModules.js";
 import {subscriptionAccess} from "../src/lib/subscriptionAccess.js";
 
 const quietPeriod = 24 * 60 * 60 * 1000;
-const pilotCooldown = 60 * 1000;
+const menuCooldown = 60 * 1000;
 const isMenuRequest = value => {
  const normalized = typeof value === "string" ? value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim() : "";
  return /\b(cardapio|menu)\b/.test(normalized) || /\b(quero|gostaria de|vou|posso) (fazer (um )?pedido|pedir)\b/.test(normalized);
@@ -66,15 +66,15 @@ export async function sendMenuLink({request, instance, number, menu, link, textF
  if (textFirst) {
   const text = "Olá! 👋 Seja bem-vindo" + (title ? " ao " + title : "") + "!\n🍔 Confira nosso cardápio digital e faça seu pedido:\n" + link;
   const result = await request("POST", "/message/sendText/" + route, {number, text});
-  console.info("dishy_assistant_pilot_text", result.status);
-  if (result.ok && !image) console.warn("dishy_assistant_pilot_banner_unavailable", menu.coverUrl ? "unsupported_cover" : "missing_supported_image");
+  console.info("dishy_assistant_text", result.status);
+  if (result.ok && !image) console.warn("dishy_assistant_banner_unavailable", menu.coverUrl ? "unsupported_cover" : "missing_supported_image");
   if (result.ok && image) {
    try {
     const attachment = await bannerBase64(image);
     const banner = await request("POST", "/message/sendMedia/" + route, {number, mediatype:"image", caption:title || "Cardápio digital", delay:1200, ...attachment});
-    console.info("dishy_assistant_pilot_banner", banner.status);
-    if (!banner.ok) console.warn("dishy_assistant_pilot_banner_failed", banner.status);
-   } catch (error) { console.warn("dishy_assistant_pilot_banner_failed", error?.name || "error"); }
+    console.info("dishy_assistant_banner", banner.status);
+    if (!banner.ok) console.warn("dishy_assistant_banner_failed", banner.status);
+   } catch (error) { console.warn("dishy_assistant_banner_failed", error?.name || "error"); }
   }
   return result;
  }
@@ -163,9 +163,8 @@ export async function handleAssistantEvent({db, restaurantId, token, payload, co
   return res.status(testResult.ok ? 204 : 502).end();
  }
 
- const pilot = restaurant.slug === "bar-do-geraldo";
- const explicitMenuRequest = pilot && isMenuRequest(messageText);
- if (pilot) console.info("dishy_assistant_pilot_received", explicitMenuRequest ? "menu_request" : "other_message");
+ const explicitMenuRequest = isMenuRequest(messageText);
+ console.info("dishy_assistant_received", explicitMenuRequest ? "menu_request" : "other_message");
  const contact = base.collection("whatsappAssistantContacts").doc(signature(config.apiKey, "contact", restaurantId + ":" + number));
  // Reserve the delivery atomically; a failed send must not consume the quiet period.
  const attempt = now;
@@ -174,7 +173,7 @@ export async function handleAssistantEvent({db, restaurantId, token, payload, co
   const last = previous.lastMessageAt ?? 0;
   if (time < last || (time === last && !previous.deliveryPending)) return false;
   const shouldReply = previous.deliveryPending === true || time - last >= quietPeriod || explicitMenuRequest;
-  if (pilot && Number(previous.lastMenuAttemptAt || 0) > now - pilotCooldown) {
+  if (Number(previous.lastMenuAttemptAt || 0) > now - menuCooldown) {
    if (time > last) tx.set(contact, {lastMessageAt:time}, {merge:true});
    return false;
   }
@@ -182,16 +181,16 @@ export async function handleAssistantEvent({db, restaurantId, token, payload, co
    if (time > last) tx.set(contact, {lastMessageAt:time}, {merge:true});
    return false;
   }
-  tx.set(contact, {lastMessageAt:Math.max(time,last), deliveryPending:shouldReply, attemptAt:shouldReply ? attempt : 0, ...(pilot && shouldReply ? {lastMenuAttemptAt:attempt} : {})}, {merge:true});
+  tx.set(contact, {lastMessageAt:Math.max(time,last), deliveryPending:shouldReply, attemptAt:shouldReply ? attempt : 0, ...(shouldReply ? {lastMenuAttemptAt:attempt} : {})}, {merge:true});
   return shouldReply;
  });
  if (!reply) {
-  if (pilot) console.info("dishy_assistant_pilot_skipped", "cooldown_or_duplicate");
+  console.info("dishy_assistant_skipped", "cooldown_or_duplicate");
   return res.status(204).end();
  }
  let delivered = false;
  try {
-  const result = await sendMenuLink({request, instance, number, menu, link:link.href, textFirst:pilot});
+  const result = await sendMenuLink({request, instance, number, menu, link:link.href, textFirst:true});
   delivered = result.ok;
   if (!delivered) console.warn("dishy_assistant_send_failed", result.status);
  } catch (error) {
