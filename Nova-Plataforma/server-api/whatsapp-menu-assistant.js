@@ -35,14 +35,16 @@ export async function sendMenuLink({request, instance, number, menu, link, textF
  const route = encodeURIComponent(instance);
  const title = String(menu.name || "").trim().slice(0, 80);
  const caption = "Olá! 👋 Aqui está o cardápio" + (title ? " de " + title : " digital") + ":\n" + link;
- const image = menuImage(menu.bannerUrl) || menuImage(menu.logoUrl);
+ const image = textFirst ? (menuImage(menu.coverUrl) || menuImage(menu.bannerUrl) || menuImage(menu.logoUrl)) : (menuImage(menu.bannerUrl) || menuImage(menu.logoUrl));
  if (textFirst) {
   const text = "Olá! 👋 Seja bem-vindo" + (title ? " ao " + title : "") + "!\n🍔 Confira nosso cardápio digital e faça seu pedido:\n" + link;
   const result = await request("POST", "/message/sendText/" + route, {number, text});
   console.info("dishy_assistant_pilot_text", result.status);
+  if (result.ok && !image) console.warn("dishy_assistant_pilot_banner_unavailable", menu.coverUrl ? "unsupported_cover" : "missing_supported_image");
   if (result.ok && image) {
    try {
-    const banner = await request("POST", "/message/sendMedia/" + route, {number, mediatype:"image", caption:"", ...image});
+    const banner = await request("POST", "/message/sendMedia/" + route, {number, mediatype:"image", caption:title || "Cardápio digital", ...image});
+    console.info("dishy_assistant_pilot_banner", banner.status);
     if (!banner.ok) console.warn("dishy_assistant_pilot_banner_failed", banner.status);
    } catch (error) { console.warn("dishy_assistant_pilot_banner_failed", error?.name || "error"); }
   }
