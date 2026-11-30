@@ -3,6 +3,11 @@ import {WHATSAPP_ASSISTANT_MODULE} from "../src/lib/planModules.js";
 import {subscriptionAccess} from "../src/lib/subscriptionAccess.js";
 
 const quietPeriod = 24 * 60 * 60 * 1000;
+const pilotCooldown = 60 * 1000;
+const isMenuRequest = value => {
+ const normalized = typeof value === "string" ? value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim() : "";
+ return /\b(cardapio|menu)\b/.test(normalized) || /\b(quero|gostaria de|vou|posso) (fazer (um )?pedido|pedir)\b/.test(normalized);
+};
 const webhookOrigin = "https://dishy.com.br";
 const luLancheTestEndsAt = Date.parse("2026-11-27T21:30:00Z");
 
@@ -26,11 +31,23 @@ function menuImage(value) {
  return {media:url.href, mimetype:"image/" + format, fileName:"cardapio." + extension};
 }
 
-export async function sendMenuLink({request, instance, number, menu, link}) {
+export async function sendMenuLink({request, instance, number, menu, link, textFirst = false}) {
  const route = encodeURIComponent(instance);
  const title = String(menu.name || "").trim().slice(0, 80);
  const caption = "Olá! 👋 Aqui está o cardápio" + (title ? " de " + title : " digital") + ":\n" + link;
  const image = menuImage(menu.bannerUrl) || menuImage(menu.logoUrl);
+ if (textFirst) {
+  const text = "Olá! 👋 Seja bem-vindo" + (title ? " ao " + title : "") + "!\n🍔 Confira nosso cardápio digital e faça seu pedido:\n" + link;
+  const result = await request("POST", "/message/sendText/" + route, {number, text});
+  console.info("dishy_assistant_pilot_text", result.status);
+  if (result.ok && image) {
+   try {
+    const banner = await request("POST", "/message/sendMedia/" + route, {number, mediatype:"image", caption:"", ...image});
+    if (!banner.ok) console.warn("dishy_assistant_pilot_banner_failed", banner.status);
+   } catch (error) { console.warn("dishy_assistant_pilot_banner_failed", error?.name || "error"); }
+  }
+  return result;
+ }
  if (image) {
   const result = await request("POST", "/message/sendMedia/" + route, {number, mediatype:"image", caption, ...image});
   if (result.ok || ![400, 404, 415, 422].includes(result.status)) return result;
@@ -116,6 +133,9 @@ export async function handleAssistantEvent({db, restaurantId, token, payload, co
   return res.status(testResult.ok ? 204 : 502).end();
  }
 
+ const pilot = restaurant.slug === "bar-do-geraldo";
+ const explicitMenuRequest = pilot && isMenuRequest(messageText);
+ if (pilot) console.info("dishy_assistant_pilot_received", explicitMenuRequest ? "menu_request" : "other_message");
  const contact = base.collection("whatsappAssistantContacts").doc(signature(config.apiKey, "contact", restaurantId + ":" + number));
  // Reserve the delivery atomically; a failed send must not consume the quiet period.
  const attempt = now;
@@ -123,18 +143,25 @@ export async function handleAssistantEvent({db, restaurantId, token, payload, co
   const previous = (await tx.get(contact)).data() || {};
   const last = previous.lastMessageAt ?? 0;
   if (time < last || (time === last && !previous.deliveryPending)) return false;
-  const shouldReply = previous.deliveryPending === true || time - last >= quietPeriod;
+  const shouldReply = previous.deliveryPending === true || time - last >= quietPeriod || explicitMenuRequest;
+  if (pilot && Number(previous.lastMenuAttemptAt || 0) > now - pilotCooldown) {
+   if (time > last) tx.set(contact, {lastMessageAt:time}, {merge:true});
+   return false;
+  }
   if (previous.deliveryPending === true && Number(previous.attemptAt || 0) > now - 60000) {
    if (time > last) tx.set(contact, {lastMessageAt:time}, {merge:true});
    return false;
   }
-  tx.set(contact, {lastMessageAt:Math.max(time,last), deliveryPending:shouldReply, attemptAt:shouldReply ? attempt : 0}, {merge:true});
+  tx.set(contact, {lastMessageAt:Math.max(time,last), deliveryPending:shouldReply, attemptAt:shouldReply ? attempt : 0, ...(pilot && shouldReply ? {lastMenuAttemptAt:attempt} : {})}, {merge:true});
   return shouldReply;
  });
- if (!reply) return res.status(204).end();
+ if (!reply) {
+  if (pilot) console.info("dishy_assistant_pilot_skipped", "cooldown_or_duplicate");
+  return res.status(204).end();
+ }
  let delivered = false;
  try {
-  const result = await sendMenuLink({request, instance, number, menu, link:link.href});
+  const result = await sendMenuLink({request, instance, number, menu, link:link.href, textFirst:pilot});
   delivered = result.ok;
   if (!delivered) console.warn("dishy_assistant_send_failed", result.status);
  } catch (error) {
