@@ -55,7 +55,7 @@ async function bannerBase64(image) {
  else if (data.length > 8 && data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) { mimetype="image/png"; extension="png"; }
  else if (data.length > 12 && data.toString("ascii",0,4)==="RIFF" && data.toString("ascii",8,12)==="WEBP") { mimetype="image/webp"; extension="webp"; }
  else throw Error("banner_invalid_image");
- return {media:data.toString("base64"),mimetype,fileName:"cardapio."+extension};
+ return {media:data.toString("base64"),mimetype,filename:"cardapio."+extension};
 }
 
 export async function sendMenuLink({request, instance, number, menu, link, textFirst = false}) {
