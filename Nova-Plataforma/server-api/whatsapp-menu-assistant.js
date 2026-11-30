@@ -31,6 +31,33 @@ function menuImage(value) {
  return {media:url.href, mimetype:"image/" + format, fileName:"cardapio." + extension};
 }
 
+// Download only previously allowlisted public image URLs; never forward credentials or follow redirects.
+async function bannerBase64(image) {
+ const maxBytes = 4 * 1024 * 1024;
+ const response = await fetch(image.media, {redirect:"error", signal:AbortSignal.timeout(6000)});
+ if (!response.ok || !response.body) throw Error("banner_download_failed");
+ if (Number(response.headers.get("content-length")) > maxBytes) { await response.body.cancel(); throw Error("banner_too_large"); }
+ const reader = response.body.getReader();
+ const chunks = [];
+ let total = 0;
+ try {
+  for (;;) {
+   const {done,value} = await reader.read();
+   if (done) break;
+   total += value.byteLength;
+   if (total > maxBytes) { await reader.cancel(); throw Error("banner_too_large"); }
+   chunks.push(Buffer.from(value));
+  }
+ } finally { reader.releaseLock(); }
+ const data = Buffer.concat(chunks,total);
+ let mimetype, extension;
+ if (data.length > 3 && data[0] === 255 && data[1] === 216 && data[2] === 255) { mimetype="image/jpeg"; extension="jpg"; }
+ else if (data.length > 8 && data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) { mimetype="image/png"; extension="png"; }
+ else if (data.length > 12 && data.toString("ascii",0,4)==="RIFF" && data.toString("ascii",8,12)==="WEBP") { mimetype="image/webp"; extension="webp"; }
+ else throw Error("banner_invalid_image");
+ return {media:data.toString("base64"),mimetype,fileName:"cardapio."+extension};
+}
+
 export async function sendMenuLink({request, instance, number, menu, link, textFirst = false}) {
  const route = encodeURIComponent(instance);
  const title = String(menu.name || "").trim().slice(0, 80);
@@ -43,7 +70,8 @@ export async function sendMenuLink({request, instance, number, menu, link, textF
   if (result.ok && !image) console.warn("dishy_assistant_pilot_banner_unavailable", menu.coverUrl ? "unsupported_cover" : "missing_supported_image");
   if (result.ok && image) {
    try {
-    const banner = await request("POST", "/message/sendMedia/" + route, {number, mediatype:"image", caption:title || "Cardápio digital", ...image});
+    const attachment = await bannerBase64(image);
+    const banner = await request("POST", "/message/sendMedia/" + route, {number, mediatype:"image", caption:title || "Cardápio digital", delay:1200, ...attachment});
     console.info("dishy_assistant_pilot_banner", banner.status);
     if (!banner.ok) console.warn("dishy_assistant_pilot_banner_failed", banner.status);
    } catch (error) { console.warn("dishy_assistant_pilot_banner_failed", error?.name || "error"); }
