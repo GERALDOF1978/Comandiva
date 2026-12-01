@@ -18,6 +18,7 @@ async function resizeImage(file){
  }finally{URL.revokeObjectURL(url)}
 }
 export default function WhatsAppScheduleSettings({restaurantId,initial,onSave,disabled}){
+ const [previewChoice,setPreviewChoice]=useState("auto");
  const [form,setForm]=useState(()=>initial||defaultSchedule()),[busy,setBusy]=useState(false),[status,setStatus]=useState(""),[error,setError]=useState(""),[uploading,setUploading]=useState("");
  useEffect(()=>{setForm(initial||defaultSchedule());setStatus("");setError("")},[restaurantId,initial]);
  const update=(key,value)=>setForm(f=>({...f,[key]:value}));
@@ -34,7 +35,8 @@ export default function WhatsAppScheduleSettings({restaurantId,initial,onSave,di
   setBusy(true);try{const token=await auth.currentUser.getIdToken(),r=await fetch("/api/whatsapp-connection",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({restaurantId,action:"saveAssistantSchedule",schedule})}),data=await r.json();if(!r.ok)throw Error(data.error||"save_failed");onSave(data.assistantSchedule);setStatus("Horários e mensagens salvos com sucesso.")}catch(e){setError(e.message==="assistant_plan_required"?"O plano ativo precisa incluir o assistente.":e.message==="overlapping_shifts"?"Corrija os horários sobrepostos.":"Não foi possível salvar as configurações.")}finally{setBusy(false)}
  }
  function imageField(id,url,remove){return <div style={field}><span>Banner opcional (se vazio, usa o banner da loja)</span>{url&&<><img src={url} alt="Banner personalizado" style={{width:"100%",maxHeight:160,objectFit:"contain",borderRadius:8}}/><button type="button" className="integrationSecondaryButton" disabled={busy||!!uploading} onClick={remove}>Remover banner deste turno</button></>}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy||!!uploading||disabled} onChange={e=>upload(e.target.files?.[0],id)}/>{uploading===id&&<small>Enviando imagem...</small>}</div>}
- const preview=resolveSchedule(form);
+ const selectedShift=form.shifts.find(s=>s.id===previewChoice);
+ const preview=previewChoice==="auto"?resolveSchedule(form):previewChoice==="closed"?{name:"Fora do horário",message:form.closedMessage,bannerUrl:form.closedBannerUrl}:selectedShift;
  return <form onSubmit={save} className="integrationConnect" style={{display:"grid",gap:12}}>
  <h3>Atendimento inteligente 24h</h3><p>Configure mensagens e imagens por dia e horário. As respostas continuam sendo enviadas pelo assistente quando o cliente entra em contato.</p>
  <label style={{display:"flex",alignItems:"center",gap:8}}><input type="checkbox" checked={form.enabled} disabled={disabled||busy} onChange={e=>update("enabled",e.target.checked)}/> Ativar atendimento por turnos</label>
@@ -51,8 +53,9 @@ export default function WhatsAppScheduleSettings({restaurantId,initial,onSave,di
  </div>)}
  <button type="button" className="integrationSecondaryButton" disabled={busy||!!uploading||form.shifts.length>=12} onClick={addShift}>＋ Adicionar turno</button>
  <div style={panel}><strong>Fora dos horários cadastrados</strong><label style={field}>Mensagem de boas-vindas e horários<textarea rows={5} maxLength={1500} value={form.closedMessage} onChange={e=>update("closedMessage",e.target.value)}/></label>{imageField("closed",form.closedBannerUrl,()=>update("closedBannerUrl",""))}</div>
- {preview&&<div style={{...panel,background:"#eaf5ec"}}><strong>Prévia agora: {preview.name}</strong><p style={{whiteSpace:"pre-wrap",margin:0}}>{preview.message}</p><small>O link do cardápio da loja será acrescentado automaticamente.</small>{preview.bannerUrl&&<img src={preview.bannerUrl} alt="Banner da prévia" style={{width:"100%",maxHeight:160,objectFit:"contain"}}/>}</div>}
- <small>Esta configuração personaliza o WhatsApp. Os horários ainda não bloqueiam pedidos nem alteram os produtos do cardápio. A ativação do assistente e a abertura da loja continuam independentes.</small>
+ <label style={field}>Simular uma resposta<select value={previewChoice} onChange={e=>setPreviewChoice(e.target.value)}><option value="auto">Horário atual</option>{form.shifts.map(s=><option key={s.id} value={s.id}>{s.name||"Turno sem nome"}</option>)}<option value="closed">Fora do horário</option></select></label>
+ {preview&&<div style={{...panel,background:"#eaf5ec"}}><strong>Prévia: {preview.name}</strong><p style={{whiteSpace:"pre-wrap",margin:0}}>{preview.message}</p><small>O link do cardápio da loja será acrescentado automaticamente.</small>{preview.bannerUrl&&<img src={preview.bannerUrl} alt="Banner da prévia" style={{width:"100%",maxHeight:160,objectFit:"contain"}}/>}</div>}
+ <small>Os turnos do WhatsApp são independentes dos horários de pedidos. Configure os pedidos em Meu estabelecimento → Horários de recebimento de pedidos online. O link do cardápio permanece igual; o sistema informa a próxima abertura quando os pedidos estão fechados. A prévia mostra a mensagem personalizada, sem a informação dinâmica dos pedidos.</small>
  {error&&<p role="alert" className="integrationError">{error}</p>}{status&&<p role="status" className="integrationSuccess">{status}</p>}
  <button type="submit" className="integrationPrimaryButton" disabled={disabled||busy||!!uploading}>{busy?"Salvando...":"Salvar atendimento por turnos"}</button>
  </form>
