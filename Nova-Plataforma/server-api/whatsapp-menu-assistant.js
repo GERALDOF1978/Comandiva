@@ -2,6 +2,7 @@ import {createHmac, timingSafeEqual} from "node:crypto";
 import {WHATSAPP_ASSISTANT_MODULE} from "../src/lib/planModules.js";
 import {subscriptionAccess} from "../src/lib/subscriptionAccess.js";
 import {resolveSchedule} from "../src/lib/whatsappSchedule.js";
+import {isAcceptingOrders,orderClosedMessage} from "../src/lib/operationalStatus.js";
 
 const quietPeriod = 24 * 60 * 60 * 1000;
 const menuCooldown = 60 * 1000;
@@ -65,7 +66,10 @@ export async function sendMenuLink({request, instance, number, menu, link, textF
  const caption = "Olá! 👋 Aqui está o cardápio" + (title ? " de " + title : " digital") + ":\n" + link;
  const image = textFirst ? (menuImage(scheduleContext?.bannerUrl) || menuImage(menu.coverUrl) || menuImage(menu.bannerUrl) || menuImage(menu.logoUrl)) : (menuImage(menu.bannerUrl) || menuImage(menu.logoUrl));
  if (textFirst) {
-  const text = scheduleContext ? scheduleContext.message + (menu.acceptingOrders===false?"\n\nOs pedidos online estão pausados no momento.":"") + "\n\n📲 Confira nosso cardápio digital:\n" + link : "Olá! 👋 Seja bem-vindo" + (title ? " ao " + title : "") + "!\n🍔 Confira nosso cardápio digital e faça seu pedido:\n" + link;
+  const open=isAcceptingOrders(menu);
+  const greeting="Olá! 👋 Seja bem-vindo" + (title ? " ao " + title : "") + "!";
+  const notice=open?"":"\n\n🕒 "+orderClosedMessage(menu);
+  const text=(scheduleContext?scheduleContext.message:greeting)+notice+"\n\n📲 "+(open&&!scheduleContext?"Confira nosso cardápio digital e faça seu pedido:":"Confira nosso cardápio digital:")+"\n"+link;
   const result = await request("POST", "/message/sendText/" + route, {number, text});
   console.info("dishy_assistant_text", result.status);
   if (result.ok && !image) console.warn("dishy_assistant_banner_unavailable", menu.coverUrl ? "unsupported_cover" : "missing_supported_image");
