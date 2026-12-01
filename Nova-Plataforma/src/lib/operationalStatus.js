@@ -36,12 +36,12 @@ export function orderAvailability(settings,date=new Date()){
    if(!next||wait<next.wait)next={wait,day,time:period.start};
   }
  }
- return {open:false,reason:"schedule",next};
+ return {open:false,reason:"schedule",next:next?{...next,today:next.day===Math.floor(now/1440)&&next.wait<1440}:null};
 }
 export function isAcceptingOrders(settings,date){return orderAvailability(settings,date).open}
 export function orderClosedMessage(settings,date){
  const availability=orderAvailability(settings,date);
  if(availability.open)return "";
- if(availability.next)return "Pedidos disponíveis "+(availability.next.wait<1440&&availability.next.day===new Intl.DateTimeFormat("en-US",{timeZone:settings.orderSchedule.timeZone,weekday:"short"}).formatToParts(date||new Date()).map(x=>days.indexOf(x.value)).find(x=>x>=0)?"hoje":labels[availability.next.day])+" às "+availability.next.time+". Enquanto isso, explore nosso cardápio e escolha seu favorito!";
+ if(availability.next)return "Pedidos disponíveis "+(availability.next.today?"hoje":labels[availability.next.day])+" às "+availability.next.time+". Enquanto isso, explore nosso cardápio e escolha seu favorito!";
  return "No momento, os pedidos online estão pausados. Confira nosso cardápio e volte em breve!";
 }
