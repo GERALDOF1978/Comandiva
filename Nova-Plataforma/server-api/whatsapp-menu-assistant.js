@@ -1,6 +1,7 @@
 import {createHmac, timingSafeEqual} from "node:crypto";
 import {WHATSAPP_ASSISTANT_MODULE} from "../src/lib/planModules.js";
 import {subscriptionAccess} from "../src/lib/subscriptionAccess.js";
+import {resolveSchedule} from "../src/lib/whatsappSchedule.js";
 
 const quietPeriod = 24 * 60 * 60 * 1000;
 const menuCooldown = 60 * 1000;
@@ -58,13 +59,13 @@ async function bannerBase64(image) {
  return {media:data.toString("base64"),mimetype,filename:"cardapio."+extension};
 }
 
-export async function sendMenuLink({request, instance, number, menu, link, textFirst = false}) {
+export async function sendMenuLink({request, instance, number, menu, link, textFirst = false, scheduleContext = null}) {
  const route = encodeURIComponent(instance);
  const title = String(menu.name || "").trim().slice(0, 80);
  const caption = "Olá! 👋 Aqui está o cardápio" + (title ? " de " + title : " digital") + ":\n" + link;
- const image = textFirst ? (menuImage(menu.coverUrl) || menuImage(menu.bannerUrl) || menuImage(menu.logoUrl)) : (menuImage(menu.bannerUrl) || menuImage(menu.logoUrl));
+ const image = textFirst ? (menuImage(scheduleContext?.bannerUrl) || menuImage(menu.coverUrl) || menuImage(menu.bannerUrl) || menuImage(menu.logoUrl)) : (menuImage(menu.bannerUrl) || menuImage(menu.logoUrl));
  if (textFirst) {
-  const text = "Olá! 👋 Seja bem-vindo" + (title ? " ao " + title : "") + "!\n🍔 Confira nosso cardápio digital e faça seu pedido:\n" + link;
+  const text = scheduleContext ? scheduleContext.message + (menu.acceptingOrders===false?"\n\nOs pedidos online estão pausados no momento.":"") + "\n\n📲 Confira nosso cardápio digital:\n" + link : "Olá! 👋 Seja bem-vindo" + (title ? " ao " + title : "") + "!\n🍔 Confira nosso cardápio digital e faça seu pedido:\n" + link;
   const result = await request("POST", "/message/sendText/" + route, {number, text});
   console.info("dishy_assistant_text", result.status);
   if (result.ok && !image) console.warn("dishy_assistant_banner_unavailable", menu.coverUrl ? "unsupported_cover" : "missing_supported_image");
@@ -163,6 +164,7 @@ export async function handleAssistantEvent({db, restaurantId, token, payload, co
   return res.status(testResult.ok ? 204 : 502).end();
  }
 
+ const scheduleContext = resolveSchedule(restaurant.whatsappAssistantSchedule,new Date(now));
  const explicitMenuRequest = isMenuRequest(messageText);
  console.info("dishy_assistant_received", explicitMenuRequest ? "menu_request" : "other_message");
  const contact = base.collection("whatsappAssistantContacts").doc(signature(config.apiKey, "contact", restaurantId + ":" + number));
@@ -172,7 +174,7 @@ export async function handleAssistantEvent({db, restaurantId, token, payload, co
   const previous = (await tx.get(contact)).data() || {};
   const last = previous.lastMessageAt ?? 0;
   if (time < last || (time === last && !previous.deliveryPending)) return false;
-  const shouldReply = previous.deliveryPending === true || time - last >= quietPeriod || explicitMenuRequest;
+  const shouldReply = previous.deliveryPending === true || time - last >= quietPeriod || explicitMenuRequest || Boolean(scheduleContext && previous.lastScheduleKey!==scheduleContext.key);
   if (Number(previous.lastMenuAttemptAt || 0) > now - menuCooldown) {
    if (time > last) tx.set(contact, {lastMessageAt:time}, {merge:true});
    return false;
@@ -190,7 +192,7 @@ export async function handleAssistantEvent({db, restaurantId, token, payload, co
  }
  let delivered = false;
  try {
-  const result = await sendMenuLink({request, instance, number, menu, link:link.href, textFirst:true});
+  const result = await sendMenuLink({request, instance, number, menu, link:link.href, textFirst:true,scheduleContext});
   delivered = result.ok;
   if (!delivered) console.warn("dishy_assistant_send_failed", result.status);
  } catch (error) {
@@ -199,7 +201,7 @@ export async function handleAssistantEvent({db, restaurantId, token, payload, co
  await db.runTransaction(async tx => {
   const current = (await tx.get(contact)).data();
   if (current?.attemptAt !== attempt) return;
-  tx.set(contact, {deliveryPending:!delivered, attemptAt:0}, {merge:true});
+  tx.set(contact, {deliveryPending:!delivered, attemptAt:0,...(delivered&&scheduleContext?{lastScheduleKey:scheduleContext.key}:{})}, {merge:true});
  });
  return res.status(delivered ? 204 : 502).end();
 }
