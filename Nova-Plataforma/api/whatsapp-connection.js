@@ -4,6 +4,7 @@ import {getAuth} from "firebase-admin/auth";
 import {FieldValue,getFirestore} from "firebase-admin/firestore";
 
 import {assistantEntitlement, configureAssistant, handleAssistantEvent} from "../server-api/whatsapp-menu-assistant.js";
+import {validateSchedule,defaultSchedule} from "../src/lib/whatsappSchedule.js";
 
 function init(){
  if(getApps().length)return;
@@ -66,8 +67,15 @@ export default async function handler(req,res){
    await base.update({whatsappPairingPhone:phone});
    return res.status(200).json({pairingPhone:phone});
   }
+  if(action==="saveAssistantSchedule"){
+   let schedule;try{schedule=validateSchedule(req.body?.schedule)}catch(e){return res.status(400).json({error:e.message==="overlapping_shifts"?"overlapping_shifts":e.message==="invalid_banner"?"invalid_banner":"invalid_schedule"})}
+   if(schedule.enabled&&!await assistantEntitlement(db,restaurantId))return res.status(403).json({error:"assistant_plan_required"});
+   await base.update({whatsappAssistantSchedule:schedule});
+   return res.status(200).json({assistantSchedule:schedule});
+  }
+  const assistantSchedule=restaurant.data().whatsappAssistantSchedule||defaultSchedule();
   const config=evolutionConfig();
-  if(!config && action==="status")return res.status(200).json({configured:false,connected:false,pairingPhone:savedPhone});
+  if(!config && action==="status")return res.status(200).json({configured:false,connected:false,pairingPhone:savedPhone,assistantSchedule});
   if(!config)return res.status(503).json({error:"evolution_not_configured",configured:false});
   const previous=String(restaurant.data().whatsappInstance||"");
   const instance=/^[a-zA-Z0-9_-]{1,80}$/.test(previous)?previous:"dishy"+restaurantId.toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,50);
@@ -79,7 +87,7 @@ export default async function handler(req,res){
    if(result.error)return res.status(result.status).json({error:result.error});
    return res.status(200).json({assistantEnabled:req.body.enabled});
   }
-  const assistant={pairingPhone:savedPhone,assistantEnabled:restaurant.data().whatsappMenuAssistantEnabled===true,assistantIncluded:await assistantEntitlement(db,restaurantId)};
+  const assistant={assistantSchedule,pairingPhone:savedPhone,assistantEnabled:restaurant.data().whatsappMenuAssistantEnabled===true,assistantIncluded:await assistantEntitlement(db,restaurantId)};
   if(!["status","connect","pair"].includes(action))return res.status(400).json({error:"invalid_action"});
   const probe=await evolution(config,"GET","/instance/connectionState/"+path);
   if(probe.ok&&getState(probe.data)==="open"){
