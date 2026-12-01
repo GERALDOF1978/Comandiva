@@ -15,7 +15,8 @@ export function validateOrderSchedule(raw){
   if(start===null||end===null||!week.length||week.some(d=>!Number.isInteger(d)||d<0||d>6))throw Error("invalid_schedule");
   const length=(end-start+1440)%1440||1440;
   for(const day of week)for(let i=0;i<length;i++){const index=(day*1440+start+i)%10080;if(used[index])throw Error("overlapping_periods");used[index]=1}
-  return {days:week,start:p.start,end:p.end};
+  const name=typeof p.name==="string"?p.name.trim().slice(0,40):"";
+  return {name,days:week,start:p.start,end:p.end};
  });
  return {enabled:raw.enabled,timeZone,periods};
 }
@@ -33,7 +34,7 @@ export function orderAvailability(settings,date=new Date()){
    const offset=(now-day*1440-start+10080)%10080;
    if(offset<length)return {open:true,reason:"schedule"};
    const wait=(day*1440+start-now+10080)%10080;
-   if(!next||wait<next.wait)next={wait,day,time:period.start};
+   if(!next||wait<next.wait)next={wait,day,time:period.start,name:period.name||""};
   }
  }
  return {open:false,reason:"schedule",next:next?{...next,today:next.day===Math.floor(now/1440)&&next.wait<1440}:null};
@@ -42,6 +43,6 @@ export function isAcceptingOrders(settings,date){return orderAvailability(settin
 export function orderClosedMessage(settings,date){
  const availability=orderAvailability(settings,date);
  if(availability.open)return "";
- if(availability.next)return "Pedidos disponíveis "+(availability.next.today?"hoje":labels[availability.next.day])+" às "+availability.next.time+". Enquanto isso, explore nosso cardápio e escolha seu favorito!";
+ if(availability.next)return "Pedidos disponíveis "+(availability.next.today?"hoje":labels[availability.next.day])+" às "+availability.next.time+(availability.next.name?" ("+availability.next.name+")":"")+". Enquanto isso, explore nosso cardápio e escolha seu favorito!";
  return "No momento, os pedidos online estão pausados. Confira nosso cardápio e volte em breve!";
 }
