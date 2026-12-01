@@ -2,6 +2,7 @@ import {normalizeWhatsappPhone} from "../lib/whatsappPhone.js";
 import React,{useEffect,useState} from "react";
 import {Phone} from "lucide-react";
 import QRCode from "qrcode";
+import WhatsAppScheduleSettings from "./WhatsAppScheduleSettings.jsx";
 import {auth} from "../lib/firebase.js";
 const errors={
  assistant_plan_required:"O Assistente de WhatsApp precisa estar incluído no plano ativo.",
@@ -70,11 +71,12 @@ export default function WhatsAppConnection({membership}){
  <button type="button" className="integrationSecondaryButton" onClick={()=>refresh(false)} disabled={busy}>{busy?"Verificando...":"Verificar status da conexão"}</button>
  <div className="integrationConnect">
   <h3>Assistente de WhatsApp</h3>
-  <p>Envia o link do cardápio na primeira mensagem do cliente, mesmo se for só “oi”. Responde de novo após 24 horas sem mensagens do cliente.</p>
+  <p>Envia o link e o banner do cardápio na primeira mensagem. Responde novamente após 24 horas de inatividade ou quando o cliente solicita o cardápio, com proteção contra repetições. Com os turnos ativados, também responde quando o atendimento muda.</p>
   {info&&(info.assistantIncluded||info.assistantEnabled)
    ?<button type="button" className="integrationSecondaryButton" onClick={toggleAssistant} disabled={busy||(!info.assistantEnabled&&!info.connected)}>{info.assistantEnabled?"Desativar assistente":"Ativar assistente"}</button>
    :info&&<p>Disponível em planos com o Assistente de WhatsApp.</p>}
  </div>
+ {(info?.assistantIncluded||info?.assistantEnabled)&&<WhatsAppScheduleSettings restaurantId={restaurantId} initial={info.assistantSchedule} disabled={busy} onSave={schedule=>setInfo(current=>({...current,assistantSchedule:schedule}))}/>}
  <details className="integrationTutorial"><summary>Passo a passo e orientações</summary><ol><li>Use um número do estabelecimento autorizado para receber e enviar notificações.</li><li>Tenha uma instância da Evolution API configurada no servidor Dishy.</li><li>Escolha QR Code para conectar por outra tela ou código de pareamento para usar o mesmo celular.</li><li>No WhatsApp, entre em Aparelhos conectados e confirme a conexão.</li><li>Use Verificar status até aparecer Conectado. Depois valide os eventos de notificação no n8n.</li></ol><p>O QR Code é temporário e deve ser gerado novamente se expirar. Conectar o número não publica automaticamente os fluxos de mensagens.</p><p>Envie apenas notificações esperadas pelos clientes, com respeito às regras e à privacidade do WhatsApp.</p></details>
 
  </section>
