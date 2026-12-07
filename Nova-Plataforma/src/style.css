@@ -1656,3 +1656,20 @@ body:has(.checkoutBackdrop) .dishyInstallFloating,body:has(.bairroModalBackdrop)
 .menuQrActions :disabled,.menuQrActions a[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 .publicProduct:disabled{cursor:not-allowed;opacity:.72}
 @media(max-width:480px){.menuQrDialog{padding:16px;border-radius:18px}.menuQrHead h2{font-size:20px}.menuQrActions{grid-template-columns:1fr}.menuQrActions button:last-child{grid-column:auto}}
+
+
+/* Ajustes do cardápio público: instalação no perfil, rodapé e seletor de atendimento */
+.dishyInstallInProfile{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:0 0 20px;padding:14px;border:1px solid #fed7aa;border-radius:16px;background:#fffaf5}
+.dishyInstallInProfile>button{max-width:100%;white-space:normal;text-align:left}
+.dishyInstallInProfile [role="status"]{max-width:100%;line-height:1.5}
+.publicImageDisclaimer{max-width:1120px;margin:0 auto 28px;padding:14px 18px;text-align:center;color:#667085;font-size:12px;line-height:1.5;border-top:1px solid #eaecf0}
+.publicWelcome>div:first-child{min-width:0;flex:1 1 240px}
+.publicMenu .serviceChange{display:block;max-width:100%;white-space:normal;text-align:left;line-height:1.4}
+.publicMenu .publicServiceMode{display:block;margin-top:4px;line-height:1.4;overflow-wrap:anywhere}
+.publicMenu .publicProfileButton{flex:none}
+@media(max-width:600px){
+ .publicMenu .publicWelcome{align-items:flex-start;flex-wrap:wrap;padding:18px}
+ .publicMenu .publicWelcome>div:first-child{flex-basis:100%}
+ .publicMenu .publicProfileButton{width:100%;justify-content:center}
+ .publicImageDisclaimer{margin-left:14px;margin-right:14px}
+}
