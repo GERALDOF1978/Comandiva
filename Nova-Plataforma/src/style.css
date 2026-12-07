@@ -1832,17 +1832,27 @@ body:has(.checkoutBackdrop) .dishyInstallFloating,body:has(.bairroModalBackdrop)
 
 
 /* Cardápio público: instalação dentro do perfil e avisos */
-.dishyInstallInProfile{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:0 0 20px;padding:14px;border:1px solid #fed7aa;border-radius:16px;background:#fffaf5}
-.dishyInstallInProfile>button{max-width:100%;white-space:normal;text-align:left}
-.dishyInstallInProfile [role="status"]{max-width:100%;line-height:1.5}
+.dishyInstallInProfile{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:0;padding:0;border:0;border-radius:0;background:transparent}
+.dishyInstallInProfile>button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;max-width:100%;padding:9px 13px;border:1px solid #fed7aa;border-radius:12px;background:#fffaf5;color:#9a3412;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:none}
+.dishyInstallInProfile [role="status"]{max-width:240px;line-height:1.5}
+.publicProfileActions{display:flex;flex-direction:column;align-items:stretch;gap:9px;flex:0 0 auto;min-width:150px}
 .publicImageDisclaimer{max-width:1120px;margin:0 auto 28px;padding:14px 18px;text-align:center;color:#667085;font-size:12px;line-height:1.5;border-top:1px solid #eaecf0}
 .publicMenu .publicWelcome>div:first-child{min-width:0;flex:1 1 240px}
 .publicMenu .serviceChange{display:block;max-width:100%;white-space:normal;text-align:left;line-height:1.4}
 .publicMenu .publicServiceMode{display:block;margin-top:4px;line-height:1.4;overflow-wrap:anywhere}
-.publicMenu .publicProfileButton{flex:none}
+.publicMenu .publicProfileButton{flex:none;width:100%;min-height:42px;justify-content:center;padding:9px 13px;font-size:13px}
 @media(max-width:600px){
- .publicMenu .publicWelcome{align-items:flex-start;flex-wrap:wrap;padding:18px}
- .publicMenu .publicWelcome>div:first-child{flex-basis:100%}
- .publicMenu .publicProfileButton{width:100%;justify-content:center}
+ .publicMenu .publicWelcome{align-items:center;flex-wrap:nowrap;padding:16px;gap:12px}
+ .publicMenu .publicWelcome>div:first-child{flex:1 1 auto;min-width:0}
+ .publicProfileActions{flex:0 0 138px;min-width:138px;gap:8px}
+ .publicMenu .publicProfileButton{width:100%;justify-content:center;padding:9px 7px;gap:5px;font-size:12px}
+ .dishyInstallInProfile>button{width:100%;padding:8px 6px;font-size:11px}
+ .dishyInstallInProfile [role="status"]{font-size:11px;max-width:100%}
  .publicImageDisclaimer{margin-left:14px;margin-right:14px}
+}
+@media(max-width:380px){
+ .publicMenu .publicWelcome{align-items:flex-start}
+ .publicProfileActions{flex-basis:126px;min-width:126px}
+ .publicMenu .publicProfileButton{font-size:11px}
+ .dishyInstallInProfile>button{font-size:10px}
 }
