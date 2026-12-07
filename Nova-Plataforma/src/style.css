@@ -1759,3 +1759,73 @@ body:has(.checkoutBackdrop) .dishyInstallFloating,body:has(.bairroModalBackdrop)
 .posCashExact:hover{background:#dceaff}
 .posCashResult{font-size:.9rem;color:#475569}
 .posCashResult.ready{padding:10px;border-radius:8px;background:#e8f8ee;color:#14532d;font-size:1.12rem}
+
+
+/* Dishy storefront: navegação de categorias e separadores com maior destaque */
+.publicMenu .categoryNav{
+  top:0;
+  gap:10px;
+  padding:14px max(20px,calc((100% - 1120px)/2));
+  background:rgba(255,255,255,.97);
+  border-bottom:2px solid color-mix(in srgb,var(--menu-primary,#f97316) 38%,#e5e7eb);
+  box-shadow:0 8px 22px rgba(16,24,40,.09);
+  backdrop-filter:blur(14px);
+}
+.publicMenu .categoryNav a{
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  padding:11px 18px;
+  border:1px solid color-mix(in srgb,var(--menu-primary,#f97316) 28%,#fff);
+  border-radius:14px;
+  background:color-mix(in srgb,var(--menu-primary,#f97316) 11%,#fff);
+  color:var(--menu-primary,#c2410c);
+  font-size:14px;
+  font-weight:850;
+  box-shadow:0 3px 10px rgba(16,24,40,.06);
+  transition:background .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+.publicMenu .categoryNav a:hover,
+.publicMenu .categoryNav a:focus-visible{
+  background:color-mix(in srgb,var(--menu-primary,#f97316) 19%,#fff);
+  transform:translateY(-1px);
+  box-shadow:0 6px 15px rgba(16,24,40,.1);
+  outline:2px solid color-mix(in srgb,var(--menu-primary,#f97316) 45%,transparent);
+  outline-offset:2px;
+}
+.publicMenu .publicCategory{
+  scroll-margin-top:96px;
+  margin-bottom:38px;
+}
+.publicMenu .publicCategory .publicSectionHeading{
+  position:relative;
+  padding:15px 18px;
+  margin:10px 0 18px;
+  border:1px solid color-mix(in srgb,var(--menu-primary,#f97316) 23%,#e5e7eb);
+  border-left:5px solid var(--menu-primary,#f97316);
+  border-radius:16px;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--menu-primary,#f97316) 12%,#fff),#fff 78%);
+  box-shadow:0 5px 16px rgba(16,24,40,.055);
+}
+.publicMenu .publicCategory .publicSectionHeading h2{
+  margin:0;
+  color:#172033;
+  font-size:clamp(21px,3vw,27px);
+  font-weight:900;
+  letter-spacing:-.04em;
+}
+.publicMenu .publicCategory .publicSectionHeading span{
+  flex:none;
+  padding:6px 11px;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--menu-primary,#f97316) 13%,#fff);
+  color:var(--menu-primary,#c2410c);
+  font-size:12px;
+  font-weight:850;
+}
+@media(max-width:640px){
+  .publicMenu .categoryNav{padding:11px 14px;gap:8px}
+  .publicMenu .categoryNav a{min-height:42px;padding:10px 14px;font-size:13px}
+  .publicMenu .publicCategory{scroll-margin-top:82px;margin-bottom:30px}
+  .publicMenu .publicCategory .publicSectionHeading{padding:13px 14px;margin:8px 0 14px}
+}
