@@ -1846,6 +1846,7 @@ body:has(.checkoutBackdrop) .dishyInstallFloating,body:has(.bairroModalBackdrop)
  .publicMenu .publicWelcome>div:first-child{flex:1 1 auto;min-width:0}
  .publicProfileActions{flex:0 0 138px;min-width:138px;gap:8px}
  .publicMenu .publicProfileButton{width:100%;justify-content:center;padding:9px 7px;gap:5px;font-size:12px}
+ .publicMenu .publicProfileButton span{display:inline}
  .dishyInstallInProfile>button{width:100%;padding:8px 6px;font-size:11px}
  .dishyInstallInProfile [role="status"]{font-size:11px;max-width:100%}
  .publicImageDisclaimer{margin-left:14px;margin-right:14px}
