@@ -1857,3 +1857,9 @@ body:has(.checkoutBackdrop) .dishyInstallFloating,body:has(.bairroModalBackdrop)
  .publicMenu .publicProfileButton{font-size:11px}
  .dishyInstallInProfile>button{font-size:10px}
 }
+
+
+/* Botão de instalação também na primeira tela de escolha do atendimento. */
+.premiumEntryInstall{display:flex;justify-content:center;margin:12px 0 4px;padding:0 16px}
+.premiumEntryInstall .dishyInstallInProfile{align-items:center}
+.premiumEntryInstall .dishyInstallInProfile>button{min-height:44px;padding:10px 18px}
