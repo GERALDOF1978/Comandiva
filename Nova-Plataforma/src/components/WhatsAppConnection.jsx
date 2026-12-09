@@ -36,7 +36,7 @@ export default function WhatsAppConnection({membership}){
  }
  async function refresh(silent=false){
   if(!silent)setBusy(true);if(!silent)setError("");
-  try{const data=await request("GET","status");setInfo(data);setRestrictOnlyAuthorized(data.restrictOnlyAuthorized===true);setAllowedNumbersText((data.allowedNumbers||[]).join("\\n"));if(data.connected){setQrImage("");setPairCode("");setMessage("WhatsApp conectado. A entrega de notificações depende dos fluxos do n8n estarem publicados.")}}catch(e){if(!silent)setError(e.message)}finally{if(!silent)setBusy(false)}
+  try{const data=await request("GET","status");setInfo(data);setRestrictOnlyAuthorized(data.restrictOnlyAuthorized===true);setAllowedNumbersText((data.allowedNumbers||[]).join("\n"));if(data.connected){setQrImage("");setPairCode("");setMessage("WhatsApp conectado. A entrega de notificações depende dos fluxos do n8n estarem publicados.")}}catch(e){if(!silent)setError(e.message)}finally{if(!silent)setBusy(false)}
  }
  useEffect(()=>{let active=true;(async()=>{try{const user=auth.currentUser;if(!user)return;const res=await fetch("/api/whatsapp-connection?restaurantId="+encodeURIComponent(restaurantId),{headers:{Authorization:"Bearer "+await user.getIdToken()}});const data=await res.json().catch(()=>({}));if(!active)return;if(res.ok){setInfo(data);setPhone(current=>current||data.pairingPhone||"");setRestrictOnlyAuthorized(data.restrictOnlyAuthorized===true);setAllowedNumbersText((data.allowedNumbers||[]).join("\\n"))}else setError(errors[data.error]||"Não foi possível consultar a integração.")}catch(e){if(active)setError("Não foi possível consultar o WhatsApp.")}})();return()=>{active=false}},[restaurantId]);
  useEffect(()=>{if(info?.connected||(!qrImage&&!pairCode))return;const poll=setInterval(()=>refresh(true),10000);return()=>clearInterval(poll)},[info?.connected,qrImage,pairCode,restaurantId]);
@@ -53,7 +53,7 @@ export default function WhatsAppConnection({membership}){
   }catch(e){setError(e.message)}finally{setBusy(false)}
  }
  async function saveAssistantAccess(){
-  const raw=allowedNumbersText.split(/[\\n,;]+/).map(value=>value.trim()).filter(Boolean);
+  const raw=allowedNumbersText.split(/[\n,;]+/).map(value=>value.trim()).filter(Boolean);
   const allowedNumbers=raw.map(normalizeWhatsappPhone);
   if(raw.some((value,index)=>!allowedNumbers[index])){
    setError(errors.invalid_allowlist);setMessage("");return;
@@ -101,7 +101,7 @@ export default function WhatsAppConnection({membership}){
    <p style={{margin:0}}>Ative para limitar o envio automático. Com a opção desativada, o atendimento continua funcionando como hoje.</p>
    <label style={{display:"grid",gap:6,fontSize:13,fontWeight:700,color:"#344054"}}>
     Números autorizados (um por linha)
-    <textarea value={allowedNumbersText} onChange={e=>setAllowedNumbersText(e.target.value)} rows={3} placeholder={"(19) 99999-9999\\n(19) 98888-8888"} disabled={busy} style={{width:"100%",border:"1px solid #d0d5dd",borderRadius:9,padding:10,resize:"vertical"}}/>
+    <textarea value={allowedNumbersText} onChange={e=>setAllowedNumbersText(e.target.value)} rows={3} placeholder={"(19) 99999-9999\n(19) 98888-8888"} disabled={busy} style={{width:"100%",border:"1px solid #d0d5dd",borderRadius:9,padding:10,resize:"vertical"}}/>
    </label>
    <small style={{color:"#667085"}}>Informe o WhatsApp com DDD. Até 50 números por estabelecimento.</small>
    <button type="button" className="integrationSecondaryButton" onClick={saveAssistantAccess} disabled={busy}>{busy?"Salvando...":"Salvar autorização"}</button>
