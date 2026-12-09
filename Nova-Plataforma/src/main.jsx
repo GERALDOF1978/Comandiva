@@ -55,23 +55,17 @@ function DishyInstallButton({slug}){
  const[prompt,setPrompt]=useState(null),[installed,setInstalled]=useState(false),[showHelp,setShowHelp]=useState(false);
  useEffect(()=>{
   const standalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
-  const key="dishy-installed-cardapio:"+slug;
-  const remember=()=>{try{localStorage.setItem(key,"1")}catch{}};
-  let remembered=false;
-  try{remembered=localStorage.getItem(key)==="1"}catch{}
-  if(standalone)remember();
-  setInstalled(standalone||remembered);
-  if(standalone||remembered)return;
+  if(standalone){setInstalled(true);return;}
   const onPrompt=e=>{e.preventDefault();setPrompt(e)};
-  const onInstalled=()=>{remember();setInstalled(true);setPrompt(null);setShowHelp(false)};
+  const onInstalled=()=>{setInstalled(true);setPrompt(null);setShowHelp(false)};
   window.addEventListener("beforeinstallprompt",onPrompt);
   window.addEventListener("appinstalled",onInstalled);
   return()=>{window.removeEventListener("beforeinstallprompt",onPrompt);window.removeEventListener("appinstalled",onInstalled)}
  },[slug]);
  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
- if(installed||(!prompt&&!ios))return null;
+ if(installed)return null;
  async function install(){
-  if(prompt){const event=prompt;setPrompt(null);await event.prompt();try{const choice=await event.userChoice;if(choice.outcome==="accepted"){try{localStorage.setItem("dishy-installed-cardapio:"+slug,"1")}catch{}setInstalled(true)}}catch{}return}
+  if(prompt){const event=prompt;setPrompt(null);await event.prompt();try{const choice=await event.userChoice;if(choice.outcome==="accepted")setInstalled(true)}catch{}return}
   setShowHelp(v=>!v)
  }
  return <div className="dishyInstallFloating" style={{position:"fixed",right:12,bottom:90,zIndex:9500,maxWidth:"min(340px,calc(100vw - 24px))"}}>
