@@ -38,7 +38,7 @@ export default function WhatsAppConnection({membership}){
   if(!silent)setBusy(true);if(!silent)setError("");
   try{const data=await request("GET","status");setInfo(data);setRestrictOnlyAuthorized(data.restrictOnlyAuthorized===true);setAllowedNumbersText((data.allowedNumbers||[]).join("\n"));if(data.connected){setQrImage("");setPairCode("");setMessage("WhatsApp conectado. A entrega de notificações depende dos fluxos do n8n estarem publicados.")}}catch(e){if(!silent)setError(e.message)}finally{if(!silent)setBusy(false)}
  }
- useEffect(()=>{let active=true;(async()=>{try{const user=auth.currentUser;if(!user)return;const res=await fetch("/api/whatsapp-connection?restaurantId="+encodeURIComponent(restaurantId),{headers:{Authorization:"Bearer "+await user.getIdToken()}});const data=await res.json().catch(()=>({}));if(!active)return;if(res.ok){setInfo(data);setPhone(current=>current||data.pairingPhone||"");setRestrictOnlyAuthorized(data.restrictOnlyAuthorized===true);setAllowedNumbersText((data.allowedNumbers||[]).join("\\n"))}else setError(errors[data.error]||"Não foi possível consultar a integração.")}catch(e){if(active)setError("Não foi possível consultar o WhatsApp.")}})();return()=>{active=false}},[restaurantId]);
+ useEffect(()=>{let active=true;(async()=>{try{const user=auth.currentUser;if(!user)return;const res=await fetch("/api/whatsapp-connection?restaurantId="+encodeURIComponent(restaurantId),{headers:{Authorization:"Bearer "+await user.getIdToken()}});const data=await res.json().catch(()=>({}));if(!active)return;if(res.ok){setInfo(data);setPhone(current=>current||data.pairingPhone||"");setRestrictOnlyAuthorized(data.restrictOnlyAuthorized===true);setAllowedNumbersText((data.allowedNumbers||[]).join("\n"))}else setError(errors[data.error]||"Não foi possível consultar a integração.")}catch(e){if(active)setError("Não foi possível consultar o WhatsApp.")}})();return()=>{active=false}},[restaurantId]);
  useEffect(()=>{if(info?.connected||(!qrImage&&!pairCode))return;const poll=setInterval(()=>refresh(true),10000);return()=>clearInterval(poll)},[info?.connected,qrImage,pairCode,restaurantId]);
  async function connect(action){setBusy(true);setError("");setMessage("");setQrImage("");setPairCode("");try{const data=await request("POST",action);setInfo(data);if(action==="pair"){if(data.pairingCode){setPairCode(data.pairingCode);setMessage("Abra o WhatsApp do número informado e digite o código de pareamento.")}else setError("A Evolution API não retornou um código de pareamento. Tente gerar o QR em outra tela.")}else if(data.qrImage){setQrImage(data.qrImage);setMessage("Escaneie com o WhatsApp em Aparelhos conectados.")}else if(data.qrCode){const img=await QRCode.toDataURL(data.qrCode,{width:300,margin:2});setQrImage(img);setMessage("Escaneie o QR Code no WhatsApp.")}else{setMessage("Conexão iniciada, mas ainda não há QR Code. Consulte o status e tente novamente.")}}catch(e){setError(e.message)}finally{setBusy(false)}}
  async function savePhone(event){
@@ -65,7 +65,7 @@ export default function WhatsAppConnection({membership}){
   try{
    const data=await request("POST","saveAssistantAccess",undefined,{restrictOnlyAuthorized,allowedNumbers});
    setInfo(current=>({...current,...data}));
-   setAllowedNumbersText(data.allowedNumbers.join("\\n"));
+   setAllowedNumbersText(data.allowedNumbers.join("\n"));
    setMessage("Autorização de envio salva.");
   }catch(e){setError(errors[e.message]||e.message)}finally{setBusy(false)}
  }
