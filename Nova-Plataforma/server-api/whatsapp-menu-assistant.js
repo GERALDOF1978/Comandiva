@@ -156,6 +156,12 @@ export async function handleAssistantEvent({db, restaurantId, token, payload, co
  const restaurant = (await base.get()).data();
  if (!restaurant?.whatsappMenuAssistantEnabled || restaurant.status !== "active" || restaurant.whatsappInstance !== instance
    || !/^[a-z0-9-]{1,90}$/.test(restaurant.slug) || !await assistantEntitlement(db, restaurantId)) return res.status(204).end();
+ // O bloqueio é aplicado no servidor, antes de qualquer envio automático do link ou banner.
+ if (restaurant.whatsappMenuAssistantRestrictNumbers === true) {
+  const allowed = Array.isArray(restaurant.whatsappMenuAssistantAllowedNumbers)
+   ? restaurant.whatsappMenuAssistantAllowedNumbers : [];
+  if (!allowed.includes(number)) return res.status(204).end();
+ }
  const menu = (await base.collection("settings").doc("public").get()).data();
  if (menu?.published !== true) return res.status(204).end();
 
