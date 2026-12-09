@@ -1759,3 +1759,19 @@ body:has(.checkoutBackdrop) .dishyInstallFloating,body:has(.bairroModalBackdrop)
 .posCashExact:hover{background:#dceaff}
 .posCashResult{font-size:.9rem;color:#475569}
 .posCashResult.ready{padding:10px;border-radius:8px;background:#e8f8ee;color:#14532d;font-size:1.12rem}
+
+
+/* Dishy: ações do cliente alinhadas à identidade do cardápio */
+.premiumEntryIdentity{min-width:0}
+.premiumEntryName{flex:1}
+.premiumEntryIdentityActions{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:7px;margin-left:auto;padding-top:14px;flex:0 0 auto;min-width:104px}
+.premiumEntryProfileButton{display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:8px 10px;border:1.5px solid #18b99a;border-radius:14px;background:#fff;color:#14a98d;font:700 12px/1.1 inherit;cursor:pointer}
+.dishyInstallInline{position:static!important;right:auto!important;bottom:auto!important;z-index:auto!important;max-width:none!important;width:100%}
+.dishyInstallInline>button{width:100%;justify-content:center;padding:9px 8px!important;font-size:11px!important;white-space:nowrap;box-shadow:0 3px 10px #0002!important}
+.dishyInstallInline [role=status]{font-size:11px!important;line-height:1.35}
+@media(max-width:420px){
+ .premiumEntryIdentity{gap:10px;padding-left:19px;padding-right:19px}
+ .premiumEntryIdentityActions{min-width:96px;gap:6px}
+ .premiumEntryProfileButton{min-height:35px;padding:7px 8px}
+ .premiumEntryName h1{font-size:clamp(19px,5vw,25px);line-height:1.12}
+}
