@@ -73,9 +73,23 @@ export default async function handler(req,res){
    await base.update({whatsappAssistantSchedule:schedule});
    return res.status(200).json({assistantSchedule:schedule});
   }
+  if(action==="saveAssistantAccess"){
+   const restrictOnlyAuthorized=req.body?.restrictOnlyAuthorized===true;
+   const raw=Array.isArray(req.body?.allowedNumbers)?req.body.allowedNumbers:[];
+   if(raw.length>50)return res.status(400).json({error:"invalid_allowlist"});
+   const allowedNumbers=[...new Set(raw.map(value=>normalizeWhatsappPhone(String(value||""))).filter(Boolean))];
+   if(raw.length!==allowedNumbers.length)return res.status(400).json({error:"invalid_allowlist"});
+   if(restrictOnlyAuthorized&&allowedNumbers.length===0)return res.status(400).json({error:"empty_allowlist"});
+   await base.update({whatsappMenuAssistantRestrictNumbers:restrictOnlyAuthorized,whatsappMenuAssistantAllowedNumbers:allowedNumbers});
+   return res.status(200).json({restrictOnlyAuthorized,allowedNumbers});
+  }
   const assistantSchedule=restaurant.data().whatsappAssistantSchedule||defaultSchedule();
+  const assistantAccess={
+   restrictOnlyAuthorized:restaurant.data().whatsappMenuAssistantRestrictNumbers===true,
+   allowedNumbers:Array.isArray(restaurant.data().whatsappMenuAssistantAllowedNumbers)?restaurant.data().whatsappMenuAssistantAllowedNumbers:[]
+  };
   const config=evolutionConfig();
-  if(!config && action==="status")return res.status(200).json({configured:false,connected:false,pairingPhone:savedPhone,assistantSchedule});
+  if(!config && action==="status")return res.status(200).json({configured:false,connected:false,pairingPhone:savedPhone,assistantSchedule,...assistantAccess});
   if(!config)return res.status(503).json({error:"evolution_not_configured",configured:false});
   const previous=String(restaurant.data().whatsappInstance||"");
   const instance=/^[a-zA-Z0-9_-]{1,80}$/.test(previous)?previous:"dishy"+restaurantId.toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,50);
@@ -87,7 +101,7 @@ export default async function handler(req,res){
    if(result.error)return res.status(result.status).json({error:result.error});
    return res.status(200).json({assistantEnabled:req.body.enabled});
   }
-  const assistant={assistantSchedule,pairingPhone:savedPhone,assistantEnabled:restaurant.data().whatsappMenuAssistantEnabled===true,assistantIncluded:await assistantEntitlement(db,restaurantId)};
+  const assistant={assistantSchedule,pairingPhone:savedPhone,...assistantAccess,assistantEnabled:restaurant.data().whatsappMenuAssistantEnabled===true,assistantIncluded:await assistantEntitlement(db,restaurantId)};
   if(!["status","connect","pair"].includes(action))return res.status(400).json({error:"invalid_action"});
   const probe=await evolution(config,"GET","/instance/connectionState/"+path);
   if(probe.ok&&getState(probe.data)==="open"){
