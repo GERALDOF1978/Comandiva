@@ -77,8 +77,9 @@ export default async function handler(req,res){
    const restrictOnlyAuthorized=req.body?.restrictOnlyAuthorized===true;
    const raw=Array.isArray(req.body?.allowedNumbers)?req.body.allowedNumbers:[];
    if(raw.length>50)return res.status(400).json({error:"invalid_allowlist"});
-   const allowedNumbers=[...new Set(raw.map(value=>normalizeWhatsappPhone(String(value||""))).filter(Boolean))];
-   if(raw.length!==allowedNumbers.length)return res.status(400).json({error:"invalid_allowlist"});
+   const normalized=raw.map(value=>normalizeWhatsappPhone(String(value||"")));
+   if(normalized.some(value=>!value))return res.status(400).json({error:"invalid_allowlist"});
+   const allowedNumbers=[...new Set(normalized)];
    if(restrictOnlyAuthorized&&allowedNumbers.length===0)return res.status(400).json({error:"empty_allowlist"});
    await base.update({whatsappMenuAssistantRestrictNumbers:restrictOnlyAuthorized,whatsappMenuAssistantAllowedNumbers:allowedNumbers});
    return res.status(200).json({restrictOnlyAuthorized,allowedNumbers});
