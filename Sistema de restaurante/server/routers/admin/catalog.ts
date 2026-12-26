@@ -53,7 +53,7 @@ export const adminCatalogRouter = router({
     const result = await db.insert(categories).values({ ...values, createdAt: now });
     return { id: Number(result[0].insertId) };
   }),
-  saveProduct: restaurantProcedureFor("catalog").input(z.object({ id: optionalId, categoryId: z.number().int().positive(), name: z.string().min(2).max(140), description: z.string().max(2000).optional(), imageUrl: z.string().url().or(z.string().startsWith("/")).optional(), priceCents: z.number().int().min(0).max(9999999), preparationMinutes: z.number().int().min(1).max(240).default(20), available: z.boolean().default(true), featured: z.boolean().default(false), onPromotion: z.boolean().default(false), sortOrder })).mutation(async ({ input }) => {
+  saveProduct: restaurantProcedureFor("catalog").input(z.preprocess((raw) => { if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw; const row = raw as Record<string, unknown>; return { ...row, imageUrl: row.imageUrl ?? row.imagem_url }; }, z.object({ id: optionalId, categoryId: z.number().int().positive(), name: z.string().min(2).max(140), description: z.string().max(2000).optional(), imageUrl: z.string().url().or(z.string().startsWith("/")).optional(), priceCents: z.number().int().min(0).max(9999999), preparationMinutes: z.number().int().min(1).max(240).default(20), available: z.boolean().default(true), featured: z.boolean().default(false), onPromotion: z.boolean().default(false), sortOrder }))).mutation(async ({ input }) => {
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível" });
     const now = Date.now();
