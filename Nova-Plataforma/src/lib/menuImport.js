@@ -44,7 +44,7 @@ export function normalizeMenu(sheets){
     const options=linked.has(code)?[...linked.get(code).values()]:(group?.options||[]);
     const unique=[...new Map(options.map(o=>[norm(o.name),o])).values()];
     if(unique.length>30)fail("Mais de 30 adicionais no produto "+name);
-    return {nome:name,categoria:category,descricao:clean(x.descricao??x.ingredientes).slice(0,4000),preco_centavos:price(x,name),imagem_url:validImage(x.imagem_url||x.image_url||x.url_da_imagem||x.url_imagem),optionGroups:unique.length?[{name:groupName||"Adicionais",required:false,min:0,max:unique.length,allowRepeat:false,options:unique}]:[]};
+    return {codigo:clean(x.codigo??x.codigo_produto),nome:name,categoria:category,descricao:clean(x.descricao??x.ingredientes).slice(0,4000),preco_centavos:price(x,name),imagem_url:validImage(x.imagem_url||x.image_url||x.url_da_imagem||x.url_imagem),optionGroups:unique.length?[{name:groupName||"Adicionais",required:false,min:0,max:unique.length,allowRepeat:false,options:unique}]:[]};
   });
 }
 const utf8=new TextDecoder();
