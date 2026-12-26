@@ -15,7 +15,7 @@ export function parseCSV(text){
 }
 function records(rows){if(!rows?.length)return[];const keys=rows[0].map(header);return rows.slice(1).filter(r=>r.some(v=>clean(v))).map((r,i)=>({...Object.fromEntries(keys.filter(Boolean).map(k=>[k,r[keys.indexOf(k)]??""])),_linha:i+2}))}
 function price(row,label){const cents=clean(row.preco_centavos);const real=clean(row.preco??row.preco_reais??row.valor??row.valor_unitario);let n;if(cents!==""){if(!/^\d+$/.test(cents))fail("Preço inválido: "+label);n=Number(cents)}else{let t=real.replace(/^R\$\s*/i,"").replace(/\s/g,"");if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");if(!/^\d+(\.\d{1,2})?$/.test(t))fail("Preço inválido: "+label);n=Math.round(Number(t)*100)}if(!Number.isSafeInteger(n)||n<0||n>100000000)fail("Preço inválido: "+label);return n}
-function validImage(value){try{const u=new URL(clean(value));return u.protocol==="https:"&&!u.username&&!u.password&&["images.unsplash.com","plus.unsplash.com","i.ibb.co","images.pexels.com"].includes(u.hostname)?u.href:""}catch{return ""}}
+function validImage(value){try{const u=new URL(clean(value));return u.protocol==="https:"&&!u.username&&!u.password&&u.hostname&&u.hostname.includes(".")?u.href:""}catch{return ""}}
 export function normalizeMenu(sheets){
   const entries=Object.entries(sheets);
   const find=(...names)=>entries.find(([k])=>names.includes(norm(k)))?.[1];
@@ -44,7 +44,7 @@ export function normalizeMenu(sheets){
     const options=linked.has(code)?[...linked.get(code).values()]:(group?.options||[]);
     const unique=[...new Map(options.map(o=>[norm(o.name),o])).values()];
     if(unique.length>30)fail("Mais de 30 adicionais no produto "+name);
-    return {nome:name,categoria:category,descricao:clean(x.descricao??x.ingredientes).slice(0,4000),preco_centavos:price(x,name),imagem_url:validImage(x.imagem_url??x.url_da_imagem),optionGroups:unique.length?[{name:groupName||"Adicionais",required:false,min:0,max:unique.length,allowRepeat:false,options:unique}]:[]};
+    return {nome:name,categoria:category,descricao:clean(x.descricao??x.ingredientes).slice(0,4000),preco_centavos:price(x,name),imagem_url:validImage(x.imagem_url||x.image_url||x.url_da_imagem||x.url_imagem),optionGroups:unique.length?[{name:groupName||"Adicionais",required:false,min:0,max:unique.length,allowRepeat:false,options:unique}]:[]};
   });
 }
 const utf8=new TextDecoder();
