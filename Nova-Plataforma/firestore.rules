@@ -107,6 +107,17 @@ service cloud.firestore {
         allow delete: if isOwner(restaurantId) && planAllows(restaurantId, 'Cardápio');
       }
 
+      // Backups completos do cardápio: somente o proprietário pode consultar ou restaurar.
+      match /menuBackups/{backupId} {
+        allow read, write: if isOwner(restaurantId) && planAllows(restaurantId, 'Cardápio');
+        match /products/{productId} {
+          allow read, write: if isOwner(restaurantId) && planAllows(restaurantId, 'Cardápio');
+        }
+        match /categories/{categoryId} {
+          allow read, write: if isOwner(restaurantId) && planAllows(restaurantId, 'Cardápio');
+        }
+      }
+
       match /promotions/{id} {
         allow read: if isMember(restaurantId) || isPlatformAdmin() ||
           (resource.data.active == true && restaurantActive(restaurantId));
