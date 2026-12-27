@@ -2,7 +2,7 @@ import React,{useEffect,useState} from "react";
 import {doc,getDoc,setDoc,serverTimestamp} from "firebase/firestore";
 import {db} from "../lib/firebase";
 import {Monitor,Save,Tv,Smartphone,Info,CheckCircle2} from "lucide-react";
-import "./dishy-tv.css";
+import "../dishy-tv.css";
 
 const DEFAULTS={enabled:false,orientation:"landscape",showOffers:true,showMenu:true,showWeather:true,showFootball:true,gcText:"Confira nossas ofertas especiais!",menuSpeed:30,offerDuration:10,callReady:true,callUntilDelivered:true,callPickup:true,callTable:true};
 export default function DishyTVSettings({user,membership,brand}){
