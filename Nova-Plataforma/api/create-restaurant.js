@@ -539,6 +539,17 @@ export default async function handler(req,res){
       await batch.commit();
       return res.status(200).json({ok:true});
     }
+    if(req.body?.action==="setInstadeliveryIntegration"){
+      const db=getFirestore(),master=await db.collection("platformAdmins").doc(decoded.uid).get();
+      if(master.data()?.active!==true)return res.status(403).json({error:"master_access_denied"});
+      const {restaurantId,enabled}=req.body,sourceSlug=String(req.body.sourceSlug||"").trim().toLowerCase();
+      if(typeof restaurantId!=="string"||!/^[A-Za-z0-9_-]{5,128}$/.test(restaurantId)||typeof enabled!=="boolean"||(enabled&&!/^[a-z0-9-]{2,80}$/.test(sourceSlug)))return res.status(400).json({error:"invalid_instadelivery_integration"});
+      const restaurant=db.collection("restaurants").doc(restaurantId),snapshot=await restaurant.get();
+      if(!snapshot.exists)return res.status(404).json({error:"restaurant_not_found"});
+      const integration=restaurant.collection("settings").doc("menuIntegration"),now=FieldValue.serverTimestamp();
+      await db.runTransaction(async tx=>{const current=await tx.get(integration),existing=current.data()||{};tx.set(integration,{...existing,instadeliveryEnabled:enabled,sourceSlug:enabled?sourceSlug:"",integrationProvider:enabled?"instadelivery":"",integrationUpdatedAt:now,integrationUpdatedBy:decoded.uid},{merge:true});tx.create(restaurant.collection("audit").doc(),{action:"MASTER_SET_INSTADELIVERY_INTEGRATION",enabled,sourceSlug:enabled?sourceSlug:"",actorUid:decoded.uid,createdAt:now})});
+      return res.status(200).json({ok:true,enabled,sourceSlug:enabled?sourceSlug:""});
+    }
     if(req.body?.action==="setRestaurantStatus"){
       const db=getFirestore();
       const master=await db.collection("platformAdmins").doc(decoded.uid).get();
