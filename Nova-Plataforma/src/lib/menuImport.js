@@ -23,7 +23,9 @@ export function normalizeMenu(sheets){
   const keys=(productRows?.[0]||[]).map(header);
   if(!keys.includes("nome")||!keys.includes("categoria")||!["preco","preco_reais","preco_centavos","valor","valor_unitario"].some(k=>keys.includes(k)))fail("Planilha incompatível: informe categoria, nome e preço (preco ou preco_centavos).");
   const items=records(productRows);if(!items.length||items.length>250)fail("Informe entre 1 e 250 produtos.");
-  const categoryRows=records(find("categorias","categories"));\n  const categoryImages=new Map(categoryRows.map(x=>[norm(x.categoria??x.nome),validImage(x.imagem_url||x.image_url||x.url_imagem)]).filter(([k])=>k));\n  const extras=records(find("adicionais","opcionais")),links=records(find("vinculos","vinculos_adicionais"));
+  const categoryRows=records(find("categorias","categories"));
+  const categoryImages=new Map(categoryRows.map(x=>[norm(x.categoria??x.nome),validImage(x.imagem_url||x.image_url||x.url_imagem)]).filter(([k])=>k));
+  const extras=records(find("adicionais","opcionais")),links=records(find("vinculos","vinculos_adicionais"));
   if(extras.length>250||links.length>7500)fail("Quantidade de adicionais acima do limite.");
   const byCode=new Map(),byGroup=new Map(),linked=new Map(),productsByCode=new Map();
   for(const x of extras){const code=norm(x.codigo??x.codigo_adicional),name=clean(x.nome??x.adicional),group=clean(x.grupo??x.grupo_adicionais);
