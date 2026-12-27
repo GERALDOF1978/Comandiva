@@ -91,3 +91,9 @@ export async function readXLSX(buffer){
 }
 export function googleSheetId(link){let u;try{u=new URL(clean(link))}catch{fail("Cole o link completo do Google Planilhas.")}const match=u.pathname.match(/^\/spreadsheets\/d\/([A-Za-z0-9_-]{10,150})(?:\/|$)/);if(u.protocol!=="https:"||u.hostname!=="docs.google.com"||!match||u.username||u.password)fail("Use um link válido do Google Planilhas.");return match[1]}
 export async function readMenuFile(file){if(!file||file.size>4*1024*1024)fail("Arquivo maior que 4 MB.");if(/\.xlsx$/i.test(file.name))return readXLSX(await file.arrayBuffer());if(/\.csv$/i.test(file.name))return normalizeMenu({Produtos:parseCSV(await file.text())});fail("Selecione um arquivo CSV ou XLSX.")}
+
+export function parseSheetSyncResult(payload){
+  if(!payload||payload.ok!==true||payload.slug!=="vertulanches"||!payload.resumo)fail("Resposta inválida da sincronização da planilha.");
+  const count=value=>{const n=Number(value);if(!Number.isInteger(n)||n<0)fail("O resumo da sincronização está incompleto.");return n};
+  return {slug:payload.slug,syncedAt:clean(payload.syncedAt),resumo:{categorias:count(payload.resumo.categorias),produtos:count(payload.resumo.produtos),vinculos:count(payload.resumo.vinculos)}};
+}
