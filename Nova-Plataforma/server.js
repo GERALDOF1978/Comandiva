@@ -21,7 +21,7 @@ const app=http.createServer(async(req,res)=>{
     if(pathname.startsWith("/api/")){
       const name=pathname.slice(5);
       if(!/^[a-zA-Z0-9_-]+$/.test(name)){res.writeHead(404);res.end("Not found");return;}
-      let file=join(apiRoot,name+".js");
+      let file=name==="sync-sheet"?join(apiRoot,"_sync-sheet.js"):join(apiRoot,name+".js");
       if(!existsSync(file))file=join(root,"server-api",name+".js");
       if(!existsSync(file)){res.writeHead(404);res.end("Not found");return;}
       const chunks=[];let length=0;
