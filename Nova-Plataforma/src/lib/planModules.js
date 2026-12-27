@@ -2,7 +2,7 @@
 export const WHATSAPP_ASSISTANT_MODULE="Assistente de WhatsApp";
 export const PLAN_MODULES=[
   "Início","Pedidos","Cardápio","Clientes","Financeiro","Cozinha","PDV",
-  "Mesas e comandas","Delivery","Entregadores","Promoções","Marketing",
+  "Mesas e comandas","Delivery","Entregadores","Dishy TV","Promoções","Marketing",
   "Configurações","Meu plano","Funcionários e permissões","Equipe em serviço",WHATSAPP_ASSISTANT_MODULE
 ];
 export const PLAN_ALWAYS_AVAILABLE=["Início","Configurações","Meu plano"];
