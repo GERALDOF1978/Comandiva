@@ -20,7 +20,7 @@ export default async function handler(req,res){
     const mapping=await db.collection("restaurantSlugs").doc(slug).get();
     if(!mapping.exists)return res.status(404).send("Estabelecimento não encontrado");
     const restaurantId=String(mapping.data()?.restaurantId||"");
-    if(!/^[\\w-]{5,128}$/.test(restaurantId))return res.status(404).send("Estabelecimento não encontrado");
+    if(!/^[\w-]{5,128}$/.test(restaurantId))return res.status(404).send("Estabelecimento não encontrado");
     const [settingsSnap,restaurantSnap,brandSnap]=await Promise.all([
       db.collection("restaurants").doc(restaurantId).collection("settings").doc("public").get(),
       db.collection("restaurants").doc(restaurantId).get(),
