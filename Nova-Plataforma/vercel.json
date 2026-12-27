@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/sync-sheet",
+      "destination": "/api/index?route=sync-sheet"
+    },
+    {
       "source": "/api/menu-sheet-import",
       "destination": "/api/index?route=menu-sheet-import"
     },
