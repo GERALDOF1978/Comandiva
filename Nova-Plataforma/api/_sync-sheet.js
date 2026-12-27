@@ -17,15 +17,17 @@ export default async function handler(req,res){
     const authorization=req.headers.authorization||"";
     if(!authorization.startsWith("Bearer "))return respond(res,401,"unauthorized","Sua sessão expirou. Entre novamente no Dishy.");
     const user=await getAuth().verifyIdToken(authorization.slice(7),true);
-    const {restaurantId,slug}=req.body||{};
-    if(typeof restaurantId!=="string"||!/^[A-Za-z0-9_-]{5,128}$/.test(restaurantId)||slug!=="vertulanches")return respond(res,400,"invalid_request","Estabelecimento ou identificação da planilha inválidos.");
+    const {restaurantId,slug,sheetId}=req.body||{};
+    if(typeof restaurantId!=="string"||!/^[A-Za-z0-9_-]{5,128}$/.test(restaurantId)||typeof slug!=="string"||!/^[a-z0-9-]{2,80}$/.test(slug)||typeof sheetId!=="string"||!/^[A-Za-z0-9_-]{10,150}$/.test(sheetId))return respond(res,400,"invalid_request","Estabelecimento, slug ou planilha inválidos.");
     const db=getFirestore();
     const [memberSnap,slugSnap]=await Promise.all([
       db.doc(`restaurants/${restaurantId}/members/${user.uid}`).get(),
-      db.doc("restaurantSlugs/vertulanches").get()
+      db.doc("restaurantSlugs/"+slug).get()
     ]);
     if(!memberSnap.exists||memberSnap.data().active!==true||!["owner","manager"].includes(memberSnap.data().role))return respond(res,403,"forbidden","Somente o proprietário ou gerente autorizado pode sincronizar.");
     if(!slugSnap.exists||slugSnap.data().restaurantId!==restaurantId)return respond(res,403,"slug_mismatch","Esta planilha não está vinculada a este estabelecimento.");
+    const integration=await db.doc("restaurants/"+restaurantId+"/settings/menuIntegration").get();
+    if(!integration.exists||integration.data().sheetId!==sheetId)return respond(res,403,"sheet_mismatch","A planilha informada não corresponde à planilha vinculada a este estabelecimento.");
     const endpoint=process.env.APPS_SCRIPT_WEBAPP_URL,token=process.env.APPS_SCRIPT_SYNC_TOKEN;
     if(!endpoint||!token)return respond(res,500,"sync_not_configured","A integração com Google Apps Script ainda não está configurada no servidor.");
     let target;
@@ -34,7 +36,7 @@ export default async function handler(req,res){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
     let upstream;
     try{
-      upstream=await fetch(target.href,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,slug:"vertulanches"}),signal:controller.signal,redirect:"follow"});
+      upstream=await fetch(target.href,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token,slug,sheetId,restaurantId}),signal:controller.signal,redirect:"follow"});
     }catch(error){
       if(error.name==="AbortError")return respond(res,504,"upstream_timeout","O Google Apps Script demorou demais para responder. Tente novamente.");
       throw error;
@@ -47,7 +49,7 @@ export default async function handler(req,res){
     if(!upstream.ok||data?.ok!==true)return respond(res,upstream.status>=400?upstream.status:502,data?.error||"sync_failed",data?.message||"A planilha não foi sincronizada.");
     const resumo=data.resumo||{};
     const count=value=>Number.isInteger(Number(value))&&Number(value)>=0?Number(value):null;
-    const result={ok:true,slug:"vertulanches",syncedAt:typeof data.syncedAt==="string"?data.syncedAt:new Date().toISOString(),resumo:{categorias:count(resumo.categorias),produtos:count(resumo.produtos),vinculos:count(resumo.vinculos)}};
+    const result={ok:true,slug,syncedAt:typeof data.syncedAt==="string"?data.syncedAt:new Date().toISOString(),resumo:{categorias:count(resumo.categorias),produtos:count(resumo.produtos),vinculos:count(resumo.vinculos)}};
     if(Object.values(result.resumo).some(v=>v===null))return respond(res,502,"invalid_upstream_response","A resposta do Apps Script não trouxe o resumo completo da sincronização.");
     return res.status(200).json(result);
   }catch(error){
