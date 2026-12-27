@@ -30,7 +30,7 @@ export default async function handler(req,res){
     if(!endpoint||!token)return respond(res,500,"sync_not_configured","A integração com Google Apps Script ainda não está configurada no servidor.");
     let target;
     try{target=new URL(endpoint)}catch{return respond(res,500,"sync_not_configured","O endereço do Apps Script configurado é inválido.");}
-    if(target.protocol!=="https:"||!/(^|\\.)script\\.google\\.com$/i.test(target.hostname))return respond(res,500,"sync_not_configured","Configure uma URL HTTPS válida do Google Apps Script.");
+    if(target.protocol!=="https:"||!/(^|\.)script\.google\.com$/i.test(target.hostname))return respond(res,500,"sync_not_configured","Configure uma URL HTTPS válida do Google Apps Script.");
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
     let upstream;
     try{
