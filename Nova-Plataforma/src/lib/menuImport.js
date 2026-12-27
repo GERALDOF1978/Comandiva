@@ -23,7 +23,7 @@ export function normalizeMenu(sheets){
   const keys=(productRows?.[0]||[]).map(header);
   if(!keys.includes("nome")||!keys.includes("categoria")||!["preco","preco_reais","preco_centavos","valor","valor_unitario"].some(k=>keys.includes(k)))fail("Planilha incompatível: informe categoria, nome e preço (preco ou preco_centavos).");
   const items=records(productRows);if(!items.length||items.length>250)fail("Informe entre 1 e 250 produtos.");
-  const extras=records(find("adicionais","opcionais")),links=records(find("vinculos","vinculos_adicionais"));
+  const categoryRows=records(find("categorias","categories"));\n  const categoryImages=new Map(categoryRows.map(x=>[norm(x.categoria??x.nome),validImage(x.imagem_url||x.image_url||x.url_imagem)]).filter(([k])=>k));\n  const extras=records(find("adicionais","opcionais")),links=records(find("vinculos","vinculos_adicionais"));
   if(extras.length>250||links.length>7500)fail("Quantidade de adicionais acima do limite.");
   const byCode=new Map(),byGroup=new Map(),linked=new Map(),productsByCode=new Map();
   for(const x of extras){const code=norm(x.codigo??x.codigo_adicional),name=clean(x.nome??x.adicional),group=clean(x.grupo??x.grupo_adicionais);
@@ -44,7 +44,7 @@ export function normalizeMenu(sheets){
     const options=linked.has(code)?[...linked.get(code).values()]:(group?.options||[]);
     const unique=[...new Map(options.map(o=>[norm(o.name),o])).values()];
     if(unique.length>30)fail("Mais de 30 adicionais no produto "+name);
-    return {codigo:clean(x.codigo??x.codigo_produto),nome:name,categoria:category,descricao:clean(x.descricao??x.ingredientes).slice(0,4000),preco_centavos:price(x,name),imagem_url:validImage(x.imagem_url||x.image_url||x.url_da_imagem||x.url_imagem),optionGroups:unique.length?[{name:groupName||"Adicionais",required:false,min:0,max:unique.length,allowRepeat:false,options:unique}]:[]};
+    return {codigo:clean(x.codigo??x.codigo_produto),nome:name,categoria:category,imagem_categoria_url:categoryImages.get(norm(category))||"",descricao:clean(x.descricao??x.ingredientes).slice(0,4000),preco_centavos:price(x,name),imagem_url:validImage(x.imagem_url||x.image_url||x.url_da_imagem||x.url_imagem),optionGroups:unique.length?[{name:groupName||"Adicionais",required:false,min:0,max:unique.length,allowRepeat:false,options:unique}]:[]};
   });
 }
 const utf8=new TextDecoder();
@@ -79,7 +79,7 @@ export async function readXLSX(buffer){
   const links=new Map(tags(parseXML(rels),"Relationship").map(x=>[x.getAttribute("Id"),x.getAttribute("Target")]));
   const sheets=Object.create(null);
   for(const sheet of tags(parseXML(wb),"sheet")){
-    const name=sheet.getAttribute("name");if(!["produtos","cardapio","products","adicionais","opcionais","vinculos","vinculos_adicionais"].includes(norm(name))&&Object.keys(sheets).length)continue;
+    const name=sheet.getAttribute("name");if(!["produtos","cardapio","products","categorias","categories","adicionais","opcionais","vinculos","vinculos_adicionais"].includes(norm(name))&&Object.keys(sheets).length)continue;
     const relation=sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id")||sheet.getAttribute("r:id");
     const target=links.get(relation)||"",path=target.startsWith("/")?target.slice(1):"xl/"+target;
     if(!f.has(path))continue;
