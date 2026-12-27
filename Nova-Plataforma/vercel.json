@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/cardapio/:slug",
-      "destination": "/api/menu-preview?slug=:slug"
+      "destination": "/api/index?route=menu-preview&slug=:slug"
     },
     {
       "source": "/api/sync-sheet",
