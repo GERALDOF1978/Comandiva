@@ -4,12 +4,14 @@ import lookupCep from "../server-api/lookup-cep.js";
 import deliveryRoute from "../server-api/delivery-route.js";
 import deliverySheet from "../server-api/delivery-sheet.js";
 import menuSheetImport from "../server-api/menu-sheet-import.js";
+import syncSheet from "./_sync-sheet.js";
 
 const handlers=Object.freeze({
   "lookup-cep":lookupCep,
   "delivery-route":deliveryRoute,
   "delivery-sheet":deliverySheet,
-  "menu-sheet-import":menuSheetImport
+  "menu-sheet-import":menuSheetImport,
+  "sync-sheet":syncSheet
 });
 
 export default async function handler(req,res){
