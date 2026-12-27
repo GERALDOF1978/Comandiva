@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/cardapio/:slug",
+      "destination": "/api/menu-preview?slug=:slug"
+    },
+    {
       "source": "/api/sync-sheet",
       "destination": "/api/index?route=sync-sheet"
     },
