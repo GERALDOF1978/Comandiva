@@ -1798,3 +1798,22 @@ body:has(.checkoutBackdrop) .dishyInstallFloating,body:has(.bairroModalBackdrop)
 .publicCategoryBanner h2{margin:0;font-size:clamp(21px,3vw,29px);line-height:1.15;font-weight:900;text-shadow:0 2px 8px #0008}
 .publicCategoryBanner span{flex:none;padding:6px 10px;border-radius:999px;background:#ffffffdf;color:#263445;font-size:11px;font-weight:800}
 @media(max-width:650px){.publicCategoryBanner{min-height:94px;padding:16px;border-radius:13px}.publicCategoryBanner.hasImage{min-height:126px}.publicCategoryBanner h2{font-size:21px}}
+
+
+/* Cabeçalho público simplificado: modalidade já escolhida na tela anterior. */
+.publicMenu .publicWelcome{align-items:center;gap:16px;padding:18px 22px}
+.publicMenu .publicServiceSummary{display:flex;align-items:center;justify-content:space-between;gap:14px;flex:1;min-width:0}
+.publicMenu .publicServiceTitle{display:flex;align-items:center;gap:13px;min-width:0}
+.publicMenu .publicServiceIcon{width:48px;height:48px;display:grid;place-items:center;flex:none;border-radius:15px;background:#fff1e6;color:#e9650b}
+.publicMenu .publicServiceIcon svg{width:25px;height:25px}
+.publicMenu .publicServiceTitle small{display:block;color:#e9650b;font-size:10px;font-weight:850;letter-spacing:.13em}
+.publicMenu .publicServiceTitle h2{margin:2px 0;font-size:clamp(19px,3vw,24px);line-height:1.15;color:#101828}
+.publicMenu .publicServiceTitle p{margin:0;color:#667085;font-size:12px;line-height:1.35}
+.publicMenu .publicServiceSummary .serviceChange{flex:none;border:1px solid #fed7aa;border-radius:999px;background:#fff7ed;color:#c2410c;padding:10px 14px;font-size:12px;font-weight:800;cursor:pointer}
+.publicMenu .publicProfileActions{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:9px;min-width:0}
+.publicMenu .publicProfileButton.publicIconAction,.publicMenu .dishyCompactAction{width:44px;height:44px;min-width:44px;padding:0;display:grid;place-items:center;border:1px solid #e4e7ec;border-radius:14px;background:#fff;color:#344054;box-shadow:0 2px 8px #10182808;cursor:pointer}
+.publicMenu .publicProfileButton.publicIconAction svg,.publicMenu .dishyCompactAction svg{width:20px;height:20px}
+.publicMenu .publicProfileButton.publicIconAction:hover,.publicMenu .dishyCompactAction:hover{background:#fff7ed;border-color:#fdba74;color:#c2410c}
+.publicMenu .dishyInstallInProfile{display:flex;align-items:center}
+@media(max-width:600px){.publicMenu .publicWelcome{flex-wrap:nowrap;padding:15px 14px;gap:10px}.publicMenu .publicServiceSummary{align-items:flex-start;flex-direction:column;gap:9px}.publicMenu .publicServiceTitle{gap:9px}.publicMenu .publicServiceIcon{width:40px;height:40px;border-radius:12px}.publicMenu .publicServiceTitle h2{font-size:19px}.publicMenu .publicServiceTitle p{font-size:11px}.publicMenu .publicServiceSummary .serviceChange{padding:7px 10px;font-size:11px}.publicMenu .publicProfileActions{gap:6px}.publicMenu .publicProfileButton.publicIconAction,.publicMenu .dishyCompactAction{width:38px;height:38px;min-width:38px;border-radius:12px}.publicMenu .publicProfileButton.publicIconAction svg,.publicMenu .dishyCompactAction svg{width:18px;height:18px}}
+@media(max-width:380px){.publicMenu .publicWelcome{padding:12px 10px}.publicMenu .publicServiceTitle small{font-size:8px}.publicMenu .publicServiceTitle h2{font-size:17px}.publicMenu .publicServiceTitle p{font-size:10px}.publicMenu .publicProfileActions{gap:4px}.publicMenu .publicProfileButton.publicIconAction,.publicMenu .dishyCompactAction{width:34px;height:34px;min-width:34px}}
