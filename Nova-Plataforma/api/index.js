@@ -5,13 +5,15 @@ import deliveryRoute from "../server-api/delivery-route.js";
 import deliverySheet from "../server-api/delivery-sheet.js";
 import menuSheetImport from "../server-api/menu-sheet-import.js";
 import syncSheet from "./_sync-sheet.js";
+import menuPreview from "./_menu-preview.js";
 
 const handlers=Object.freeze({
   "lookup-cep":lookupCep,
   "delivery-route":deliveryRoute,
   "delivery-sheet":deliverySheet,
   "menu-sheet-import":menuSheetImport,
-  "sync-sheet":syncSheet
+  "sync-sheet":syncSheet,
+  "menu-preview":menuPreview
 });
 
 export default async function handler(req,res){
