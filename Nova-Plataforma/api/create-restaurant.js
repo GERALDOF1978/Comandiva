@@ -5,11 +5,10 @@ import {FieldValue,getFirestore} from "firebase-admin/firestore";
 import {enabledPaymentMethods,validPaymentMethods} from "../src/lib/paymentMethods.js";
 import {buildInfiniteTapLink} from "../src/lib/nfcTap.js";
 import {createInfiniteCheckout} from "./_infinitepay.js";
-import {NEW_TRIAL_DAYS,restaurantMayReceiveOrders} from "../src/lib/subscriptionAccess.js";
+import {restaurantMayReceiveOrders} from "../src/lib/subscriptionAccess.js";
 import {PLAN_MODULES,normalizePlanModules,validPlanModules} from "../src/lib/planModules.js";
 
-// Oferta vigente para novos cadastros e novas concessões; não reduz testes já concedidos.
-const TRIAL_DURATION_DAYS=NEW_TRIAL_DAYS;
+// O identificador "trial" é mantido apenas por compatibilidade; representa o Plano Grátis.
 
 function getAdmin(){
   if(getApps().length) return getApps()[0];
@@ -86,11 +85,12 @@ export default async function handler(req,res){
       const db=getFirestore(),master=await db.collection("platformAdmins").doc(decoded.uid).get();
       if(master.data()?.active!==true)return res.status(403).json({error:"master_access_denied"});
       if(req.method==="GET"){
-        const [resellerDocs,commissionDocs]=await Promise.all([db.collection("resellers").limit(500).get(),db.collection("resellerCommissions").limit(1000).get()]);
+        const [resellerDocs,commissionDocs,restaurantDocs]=await Promise.all([db.collection("resellers").limit(500).get(),db.collection("resellerCommissions").limit(1000).get(),db.collection("restaurants").limit(2000).get()]);
         const iso=value=>value?.toDate?.()?.toISOString?.()||(value instanceof Date?value.toISOString():null);
         const resellers=resellerDocs.docs.map(d=>({id:d.id,...d.data(),createdAt:iso(d.data().createdAt)}));
         const commissions=commissionDocs.docs.map(d=>({id:d.id,...d.data(),paidAt:iso(d.data().paidAt),createdAt:iso(d.data().createdAt)})).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
-        return res.status(200).json({resellers,commissions});
+        const referrals=restaurantDocs.docs.filter(d=>d.data()?.resellerId).map(d=>({id:d.id,name:d.data().name||"",resellerId:d.data().resellerId,resellerCode:d.data().resellerCode||"",createdAt:iso(d.data().createdAt),status:d.data().status||"active"}));
+        return res.status(200).json({resellers,commissions,referrals});
       }
       const operation=String(req.body?.operation||"");
       if(operation==="create"){
@@ -499,7 +499,7 @@ export default async function handler(req,res){
   const [subscription,restaurant,planCatalog]=await Promise.all([db.collection("subscriptions").doc(restaurantId).get(),db.collection("restaurants").doc(restaurantId).get(),db.collection("plans").get()]);
   if(!restaurant.exists)return res.status(404).json({error:"restaurant_not_found"});
   let raw=subscription.exists?subscription.data():null;
-  // Preservar o prazo já concedido; a oferta de 37 dias vale apenas para novos testes.
+  // Compatibilidade com o identificador legado "trial", agora exibido como Plano Grátis.
   const planId=raw?.planId||restaurant.data().planId||"trial";
   const plan=await db.collection("plans").doc(planId).get();
   function iso(v){return v?.toDate?.()?.toISOString?.()|| (v instanceof Date?v.toISOString():typeof v==="string"?v:null)}
@@ -511,8 +511,8 @@ export default async function handler(req,res){
   res.setHeader("Cache-Control","private, no-store");
   return res.status(200).json({
     subscription:{planId,status:raw?.status||"unknown",trialEndsAt:iso(raw?.trialEndsAt),updatedAt:iso(raw?.updatedAt)},
-    plan:plan?.exists?{name:plan.data().name,priceCents:plan.data().priceCents,active:plan.data().active,modules:normalizePlanModules(plan.data().modules)}:(planId==="trial"?{name:"Teste gratuito (37 dias)",priceCents:0,active:true,modules:PLAN_MODULES}:null),
-    availablePlans:[{id:"trial",name:"Teste gratuito (37 dias)",priceCents:0,trialDurationDays:37,modules:normalizePlanModules(trialPlan.modules)},...availablePlans]
+    plan:plan?.exists?{name:plan.data().name,priceCents:plan.data().priceCents,active:plan.data().active,modules:normalizePlanModules(plan.data().modules)}:(planId==="trial"?{name:"Plano Grátis",priceCents:0,active:true,modules:PLAN_MODULES}:null),
+    availablePlans:[{id:"trial",name:"Plano Grátis",priceCents:0,modules:normalizePlanModules(trialPlan.modules)},...availablePlans]
   });
 
     }
@@ -563,7 +563,7 @@ export default async function handler(req,res){
         if(planId!=="trial"||modules===undefined||!validPlanModules(modules))return res.status(400).json({error:"invalid_trial_plan"});
         const normalized=normalizePlanModules(modules);
         const batch=db.batch();
-        batch.set(db.collection("plans").doc("trial"),{name:"Teste gratuito (37 dias)",priceCents:0,active:true,trialDurationDays:TRIAL_DURATION_DAYS,modules:normalized,updatedAt:now},{merge:true});
+        batch.set(db.collection("plans").doc("trial"),{name:"Plano Grátis",priceCents:0,active:true,modules:normalized,updatedAt:now},{merge:true});
         batch.create(db.collection("platformAudit").doc(),{action:"MASTER_UPDATE_TRIAL_MODULES",actorUid:decoded.uid,modules:normalized,createdAt:now});
         await batch.commit();
         return res.status(200).json({ok:true});
@@ -610,7 +610,7 @@ export default async function handler(req,res){
         if(!plan.exists||plan.data().active!==true)return res.status(400).json({error:"plan_unavailable"});
       }
       const batch=db.batch();
-      batch.set(db.collection("subscriptions").doc(restaurantId),{restaurantId,planId,status:planId==="trial"?"trial":"pending_payment",updatedAt:now,...(planId==="trial"?{trialDurationDays:TRIAL_DURATION_DAYS}:{}),...(planId==="trial"?{trialEndsAt:new Date(Date.now()+TRIAL_DURATION_DAYS*86400000)}:{})},{merge:true});
+      batch.set(db.collection("subscriptions").doc(restaurantId),{restaurantId,planId,status:planId==="trial"?"active":"pending_payment",...(planId==="trial"?{trialEndsAt:FieldValue.delete(),trialDurationDays:FieldValue.delete(),billingMode:FieldValue.delete(),paidUntil:FieldValue.delete()}:{}),updatedAt:now},{merge:true});
       batch.update(restaurantRef,{planId,updatedAt:now});
       batch.create(restaurantRef.collection("audit").doc(),{action:"MASTER_ASSIGN_PLAN",planId,actorUid:decoded.uid,createdAt:now});
       await batch.commit();
@@ -677,7 +677,7 @@ export default async function handler(req,res){
     batch.create(db.collection("userRestaurantAccess").doc(decoded.uid).collection("restaurants").doc(restaurantRef.id),{restaurantId:restaurantRef.id,restaurantName:name.trim(),role:"owner",active:true,createdAt:now});
     batch.create(db.collection("restaurantSlugs").doc(slug),{restaurantId:restaurantRef.id,active:true,createdAt:now});
     batch.create(restaurantRef.collection("settings").doc("public"),{name:name.trim(),type,phone:phone.trim(),slug,published:false,createdAt:now,updatedAt:now});
-    batch.create(db.collection("subscriptions").doc(restaurantRef.id),{restaurantId:restaurantRef.id,planId:"trial",status:"trial",trialEndsAt:new Date(Date.now()+TRIAL_DURATION_DAYS*86400000),trialDurationDays:TRIAL_DURATION_DAYS,createdAt:now});
+    batch.create(db.collection("subscriptions").doc(restaurantRef.id),{restaurantId:restaurantRef.id,planId:"trial",status:"active",createdAt:now});
     batch.create(restaurantRef.collection("audit").doc(),{action:"RESTAURANT_CREATED",actorUid:decoded.uid,actorEmail:decoded.email,createdAt:now});
     await batch.commit();
     return res.status(201).json({ok:true,restaurantId:restaurantRef.id,slug});
