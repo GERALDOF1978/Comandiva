@@ -59,7 +59,8 @@ export function queueMetaRestaurantRegistration(){
   try{window.sessionStorage.setItem(CONVERSION_KEY,JSON.stringify({createdAt:Date.now()}))}catch{}
 }
 export default function DishyMetaPixel(){
-  const eligible=ENABLED&&ROUTES.has(path());
+  const isDishyTV=(()=>{try{return new URLSearchParams(window.location.search).has("dishy_tv")}catch{return false}})();
+  const eligible=ENABLED&&ROUTES.has(path())&&!isDishyTV;
   const [choice,setChoice]=useState(()=>openConsentFromUrl()?null:readConsent());
   const [details,setDetails]=useState(false);
   useEffect(()=>{if(eligible&&choice==="accepted")recordPage()},[eligible,choice]);
