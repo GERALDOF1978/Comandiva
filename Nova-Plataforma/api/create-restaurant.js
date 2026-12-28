@@ -175,7 +175,7 @@ export default async function handler(req,res){
             tx.create(codeRef,{resellerId:resellerRef.id,active:true,createdAt:now});
             tx.create(resellerRef,reseller);
             tx.create(db.collection("platformAudit").doc(),{action:"OWNER_CREATE_RESELLER_CODE",resellerId:resellerRef.id,restaurantId,code:candidate,actorUid:decoded.uid,createdAt:now});
-            return {created:{id:resellerRef.id,...reseller,code:candidate}};
+            return {created:{id:resellerRef.id,name,email,phone,code:candidate,active:true,commissionPercent:20,commissionLimit:10,ownerUid:decoded.uid,restaurantId}};
           });
           createdReseller=result?.created||result?.existing||null;
         }
