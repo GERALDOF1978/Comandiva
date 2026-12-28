@@ -11,7 +11,10 @@ export default function DishyTVSettings({user,membership,brand}){
  useEffect(()=>{let live=true;(async()=>{try{const snap=await getDoc(doc(db,"restaurants",restaurantId,"settings","dishyTV"));if(live&&snap.exists())setConfig(v=>({...v,...snap.data()}));}catch(e){if(live)setMessage("Não foi possível carregar as configurações. Verifique o acesso.");}finally{if(live)setLoading(false)}})();return()=>{live=false}},[restaurantId]);
  const change=(key,value)=>setConfig(v=>({...v,[key]:value}));
  async function save(e){e.preventDefault();setSaving(true);setMessage("");try{await setDoc(doc(db,"restaurants",restaurantId,"settings","dishyTV"),{...config,restaurantId,updatedAt:serverTimestamp(),updatedBy:user.uid},{merge:true});setMessage("Configurações do Dishy TV salvas.");}catch(err){setMessage("Não foi possível salvar. Confira as permissões do estabelecimento.");}finally{setSaving(false)}}
- const name=membership.restaurantName||membership.name||brand?.name||"Seu estabelecimento";\n const displayKey=config.displayKey||"";\n const displayUrl=brand?.slug&&displayKey?window.location.origin+"/?dishy_tv="+encodeURIComponent(brand.slug)+"&chave="+encodeURIComponent(displayKey):"";\n function createDisplayKey(){const bytes=new Uint8Array(32);window.crypto.getRandomValues(bytes);change("displayKey",Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join(""));}
+ const name=membership.restaurantName||membership.name||brand?.name||"Seu estabelecimento";
+ const displayKey=config.displayKey||"";
+ const displayUrl=brand?.slug&&displayKey?window.location.origin+"/?dishy_tv="+encodeURIComponent(brand.slug)+"&chave="+encodeURIComponent(displayKey):"";
+ function createDisplayKey(){const bytes=new Uint8Array(32);window.crypto.getRandomValues(bytes);change("displayKey",Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join(""));}
  return <div className="dishyTvSettings">
   <div className="dishyTvIntro"><div className="dishyTvIcon"><Monitor size={27}/></div><div><h2>Dishy TV</h2><p>Painel de chamadas, ofertas e cardápio digital para a TV do estabelecimento.</p></div></div>
   <form onSubmit={save}>
