@@ -16,7 +16,7 @@ export default function DishyTVDisplay({slug,keyValue}){
  const[data,setData]=useState(null),[error,setError]=useState(""),[index,setIndex]=useState(0),[clock,setClock]=useState(new Date());
  const[weather,setWeather]=useState(null),[alerts,setAlerts]=useState([]),[fullscreen,setFullscreen]=useState(false);
  useEffect(()=>{let live=true;const load=async()=>{try{const r=await fetch("/api/create-restaurant?action=display&slug="+encodeURIComponent(slug)+"&key="+encodeURIComponent(keyValue),{cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.error||"display_error");if(live){setData(d);setError("")}}catch(e){if(live)setError(e.message==="display_not_enabled"?"Dishy TV ainda não foi liberado pelo painel Master.":"Não foi possível carregar a programação.")}};load();const poll=setInterval(load,5000),tick=setInterval(()=>setClock(new Date()),1000);return()=>{live=false;clearInterval(poll);clearInterval(tick)}},[slug,keyValue]);
- const slides=useMemo(()=>[...(data?.showOffers?(data?.promotions||[]).map(x=>({...x,kind:"offer"})):[]),...(data?.showMenu?(data?.products||[]).map(x=>({...x,title:x.name,kind:"product"})):[]),...([{id:"dishy-football-widget",kind:"football",title:"Jogos e resultados de futebol"}])],[data]);
+ const slides=useMemo(()=>[{id:"dishy-football-widget",kind:"football",title:"Jogos e resultados de futebol"},...(data?.showOffers?(data?.promotions||[]).map(x=>({...x,kind:"offer"})):[]),...(data?.showMenu?(data?.products||[]).map(x=>({...x,title:x.name,kind:"product"})):[])],[data]);
  const[weatherStatus,setWeatherStatus]=useState("loading"),[alertStatus,setAlertStatus]=useState("loading");
  useEffect(()=>{
   if(!data?.showWeather){setWeather(null);setAlerts([]);setWeatherStatus("off");setAlertStatus("off");return}
