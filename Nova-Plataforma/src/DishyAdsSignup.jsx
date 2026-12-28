@@ -27,7 +27,7 @@ export default function DishyAdsSignup({
   useEffect(() => {
     keepAdOrigin();
     const prior = document.title;
-    document.title = "Comece com o Dishy | 37 dias grátis";
+    document.title = "Comece com o Dishy | Planos por faturamento";
     return () => { document.title = prior; };
   }, []);
 
@@ -46,9 +46,9 @@ export default function DishyAdsSignup({
     <main className="dar-main">
       <aside className="dar-presentation">
         <div className="dar-local"><MapPin size={15} /> LANÇAMENTO EM RIO CLARO E REGIÃO</div>
-        <h1>Seu restaurante mais <em>digital.</em> Comece com <em>37 dias grátis.</em></h1>
+        <h1>Seu restaurante mais <em>digital.</em> Comece com o <em>plano adequado ao seu faturamento.</em></h1>
         <p>Comece a organizar seus pedidos, receber pagamentos e oferecer autonomia aos clientes com o Dishy.</p>
-        <div className="dar-offer"><strong>37</strong><span><b>dias grátis</b><small>para conhecer o Dishy na sua loja</small></span></div>
+        <div className="dar-offer"><strong>R$ 0</strong><span><b>Plano Grátis</b><small>para faturamento bruto mensal de até R$ 2.000</small></span></div>
         <div className="dar-nfc-validated"><CreditCard size={16} aria-hidden="true"/><strong>NFC validado:</strong> seu celular vira maquininha</div>
         <div className="dar-highlights dar-highlights--cards">
           <span><Wallet size={17}/> PIX integrado ao pedido</span>
@@ -90,7 +90,7 @@ export default function DishyAdsSignup({
           <button className="dar-google" type="button" onClick={onGoogle} disabled={busy}>
             <span className="dar-google-letter" aria-hidden="true">G</span> Continuar com Google
           </button>
-          <p className="dar-assurance"><ShieldCheck size={16}/> Sem cartão de crédito e sem cobrança automática ao final do teste.</p>
+          <p className="dar-assurance"><ShieldCheck size={16}/> Plano grátis para faturamento bruto mensal de até R$ 2.000.</p>
           <p className="dar-smallprint">Eventuais tarifas de transações dependem do provedor de pagamento configurado.</p>
           <div className="dar-links"><a href="/login">Já tenho conta</a><a href="/anuncio"><ChevronLeft size={16}/> Voltar e conhecer o Dishy</a></div>
         </div>
