@@ -1865,3 +1865,64 @@ body:has(.checkoutBackdrop) .dishyInstallFloating,body:has(.bairroModalBackdrop)
 .dishyResellerBox aside small{max-width:220px;font-size:12px;line-height:1.5;color:#718096}
 .dishyResellerBox aside svg{width:38px;height:38px;margin-top:15px;color:#8ca2b6}
 @media(max-width:760px){.dishyExtraGrid{grid-template-columns:1fr;gap:12px}.dishyExtraGrid article{padding:20px}.dishyResellerBox{grid-template-columns:1fr;gap:20px}.dishyResellerBox aside{min-height:180px}.dishyStepsList>div{padding:17px}.dishyPlanGrid.dishyPlansFour{grid-template-columns:1fr!important}.dishyPrice strong{font-size:34px!important}}
+
+
+/* Ajuste final da página inicial Dishy: fundos leves e contraste consistente. */
+.dishySite{background:#f6f7f9!important;color:#344256!important}
+.dishySite .dishyTop{background:#fff!important;border-bottom:1px solid #e5e9ee!important}
+.dishySite .dishyHero{background:linear-gradient(135deg,#f1f3f5 0%,#e9edf1 56%,#f7f8fa 100%)!important;color:#344256!important}
+.dishySite .dishyHero h1,.dishySite .dishyHero h1 em{color:#344256!important}
+.dishySite .dishyHero h1 em{color:#647b90!important}
+.dishySite .dishyHeroText>p,.dishySite .dishyHeroNote{color:#5f6f80!important}
+.dishySite .dishyEyebrow{color:#647b90!important}
+.dishySite .dishyHeroBenefits>span{background:#fff!important;border:1px solid #dfe5eb!important;color:#526273!important}
+.dishySite .dishyHeroBenefits svg,.dishySite .dishyFeatureIcon,.dishySite .dishyNewFeature svg{color:#71879b!important}
+.dishySite .dishyPrimary,.dishySite .dishyTopCta,.dishySite .dishyMobileStickyCTA{background:#e87532!important;color:#fff!important;box-shadow:0 7px 18px #b85b2520!important}
+.dishySite .dishySecondary{background:#fff!important;border:1px solid #d7dfe7!important;color:#526579!important}
+.dishySite .dishyOfferStrip{background:#fff!important;border:1px solid #e3e8ed!important;box-shadow:0 6px 20px #3442560a!important}
+.dishySite .dishyOfferStrip>span{color:#526273!important}
+.dishySite .dishyOfferStrip svg{color:#d9773a!important}
+.dishySite .dishyGrowthCard{background:#fff!important;border:1px solid #e3e8ed!important;box-shadow:0 7px 22px #3442560a!important}
+.dishySite .dishyGrowthCard h3{color:#344256!important}
+.dishySite .dishyGrowthCard p,.dishySite .dishyGrowthFootnote{color:#64748b!important}
+.dishySite .dishyGrowthCard>span{color:#c87542!important}
+.dishySite .dishySectionHeading h2,.dishySite .dishySteps h2,.dishySite .dishyFinal h2{color:#344256!important}
+.dishySite .dishySectionHeading p,.dishySite .dishySteps p{color:#64748b!important}
+.dishySite .dishyFeature{background:#fff!important;border:1px solid #e3e8ed!important;box-shadow:0 7px 22px #34425608!important;color:#344256!important}
+.dishySite .dishyFeature h3{color:#344256!important}
+.dishySite .dishyFeature p{color:#64748b!important}
+.dishySite .dishyFeatureIcon{background:#f1f3f5!important;color:#c87542!important}
+.dishySite .dishyNewFeature{background:#fff!important;border:1px solid #e3e8ed!important;color:#344256!important}
+.dishySite .dishyNewFeature h3{color:#344256!important}
+.dishySite .dishyNewFeature p{color:#64748b!important}
+.dishySite .dishyJourney{background:#eef1f4!important;border-block:1px solid #e1e6eb!important}
+.dishySite .dishyJourneySteps>div{background:#fff!important;border:1px solid #e1e6eb!important;box-shadow:0 6px 18px #34425608!important}
+.dishySite .dishyJourneySteps strong{color:#344256!important}
+.dishySite .dishyJourneySteps small{color:#64748b!important}
+.dishySite .dishyJourneySteps b{background:#f1e6df!important;color:#a75c32!important}
+.dishySite .dishySteps{background:#eef1f4!important;border-color:#e1e6eb!important;color:#344256!important}
+.dishySite .dishySteps h2,.dishySite .dishySteps strong{color:#344256!important}
+.dishySite .dishySteps p,.dishySite .dishyStepsList small{color:#64748b!important}
+.dishySite .dishyStepsList>div{background:#fff!important;border:1px solid #e1e6eb!important}
+.dishySite .dishyStepsList b{color:#b87850!important}
+.dishySite .dishyPlan{background:#fff!important;border:1px solid #e1e6eb!important;box-shadow:0 6px 20px #34425608!important}
+.dishySite .dishyPlan.featured{background:#f1f3f5!important;border-color:#cbd4dc!important}
+.dishySite .dishyPlan h3,.dishySite .dishyPrice strong{color:#344256!important}
+.dishySite .dishyPlan p,.dishySite .dishyPrice small,.dishySite .dishyPricingNote{color:#64748b!important}
+.dishySite .dishyPlan>a{background:#71879b!important;color:#fff!important}
+.dishySite .dishyFaqList details{background:#fff!important;border:1px solid #e1e6eb!important;color:#344256!important;box-shadow:0 5px 16px #34425608!important}
+.dishySite .dishyFaqList summary{color:#344256!important}
+.dishySite .dishyFaqList summary svg{color:#b87850!important}
+.dishySite .dishyFaqList details p{color:#64748b!important}
+.dishySite .dishyFinal{background:#eef1f4!important;border:1px solid #e1e6eb!important;box-shadow:0 8px 24px #34425608!important}
+.dishySite .dishyFinal h2{color:#344256!important}
+.dishySite .dishyFinal p,.dishySite .dishyFinal small{color:#64748b!important}
+.dishySite .dishyFooter{background:#fff!important;color:#64748b!important;border-top:1px solid #e5e9ee!important}
+.dishySite .dishyFooter small,.dishySite .dishyFooter>a:last-child{color:#64748b!important}
+.dishySite .dishyTextCTA{color:#a65e36!important}
+@media(max-width:760px){
+ .dishySite .dishyHero{background:linear-gradient(160deg,#f1f3f5,#e9edf1)!important}
+ .dishySite .dishyOfferStrip{background:#fff!important}
+ .dishySite .dishyJourney{background:#eef1f4!important}
+ .dishySite .dishyFinal{margin-inline:14px;padding:42px 20px!important}
+}
