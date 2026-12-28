@@ -24,7 +24,7 @@ export default async function handler(req,res){
    const [store,configSnap,publicSnap,categoriesSnap,productsSnap,promotionsSnap,ordersSnap]=await Promise.all([
     restaurant.get(),restaurant.collection("settings").doc("dishyTV").get(),restaurant.collection("settings").doc("public").get(),
     restaurant.collection("categories").get(),restaurant.collection("products").get(),restaurant.collection("promotions").get(),
-    restaurant.collection("orders").where("status","==","READY").orderBy("createdAt","desc").limit(100).get()
+    restaurant.collection("orders").orderBy("createdAt","desc").limit(100).get()
    ]);
    const config=configSnap.data()||{};
    if(!store.exists||store.data()?.status!=="active"||config.enabled!==true||config.displayKey!==key)return res.status(403).json({error:"display_not_enabled"});
@@ -32,7 +32,7 @@ export default async function handler(req,res){
    const categories=categoriesSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false).map(x=>({id:x.id,name:clean(x.name,80),imageUrl:clean(x.imageUrl,500),order:Number(x.order)||0})).sort((a,b)=>a.order-b.order);
    const products=productsSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active===true).map(x=>({id:x.id,name:clean(x.name,100),description:clean(x.description,180),imageUrl:clean(x.imageUrl,500),priceCents:Number(x.priceCents)||0,categoryId:clean(x.categoryId,128)})).slice(0,120);
    const promotions=promotionsSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active===true).map(x=>({id:x.id,title:clean(x.title||x.name,100),description:clean(x.description,180),imageUrl:clean(x.imageUrl,500)})).slice(0,40);
-   const orders=ordersSnap.docs.map(d=>({id:d.id,...d.data()})).filter(o=>["PICKUP","TABLE"].includes(o.channel)).map(o=>({id:o.id,number:clean(o.number,30),customerName:clean(o.customerSnapshot?.name||"Cliente",60),channel:o.channel,table:clean(o.table,40),readyAt:o.statusTimestamps?.READY?.toDate?.()?.toISOString?.()||null}));
+   const orders=config.callReady===false?[]:ordersSnap.docs.map(d=>({id:d.id,...d.data()})).filter(o=>o.status==="READY"&&["PICKUP","TABLE"].includes(o.channel)).map(o=>({id:o.id,number:clean(o.number,30),customerName:clean(o.customerSnapshot?.name||"Cliente",60),channel:o.channel,table:clean(o.table,40),readyAt:o.statusTimestamps?.READY?.toDate?.()?.toISOString?.()||null}));
    res.setHeader("Cache-Control","no-store");
    return res.status(200).json({restaurantId:rid,name:clean(pub.name||store.data()?.name||"Dishy",80),logoUrl:clean(pub.logoUrl,500),brandPrimary:/^#[0-9a-f]{6}$/i.test(pub.brandPrimary||"")?pub.brandPrimary:"#f97316",orientation:config.orientation==="portrait"?"portrait":"landscape",showOffers:config.showOffers!==false,showMenu:config.showMenu!==false,showWeather:config.showWeather!==false,showFootball:config.showFootball!==false,gcText:clean(config.gcText,160),menuSpeed:Number(config.menuSpeed)||30,offerDuration:Number(config.offerDuration)||10,categories,products,promotions,orders,updatedAt:Date.now()});
   }
@@ -43,7 +43,8 @@ export default async function handler(req,res){
    const rid=String(req.body.restaurantId||""),enabled=req.body.enabled===true;
    if(!/^[A-Za-z0-9_-]{5,128}$/.test(rid))return res.status(400).json({error:"invalid_restaurant"});
    const ref=db.collection("restaurants").doc(rid),snap=await ref.get();if(!snap.exists)return res.status(404).json({error:"restaurant_not_found"});
-   await ref.set({dishyTVEnabled:enabled,updatedAt:FieldValue.serverTimestamp()},{merge:true});\n   await ref.collection("settings").doc("dishyTV").set({enabled,updatedAt:FieldValue.serverTimestamp(),updatedBy:user.uid},{merge:true});
+   await ref.set({dishyTVEnabled:enabled,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+   await ref.collection("settings").doc("dishyTV").set({enabled,updatedAt:FieldValue.serverTimestamp(),updatedBy:user.uid},{merge:true});
    await ref.collection("audit").add({action:"MASTER_SET_DISHY_TV",enabled,actorUid:user.uid,createdAt:FieldValue.serverTimestamp()});
    return res.status(200).json({ok:true,enabled});
   }
