@@ -1,0 +1,53 @@
+import {cert,getApps,initializeApp} from "firebase-admin/app";
+import {FieldValue,getFirestore} from "firebase-admin/firestore";
+import {getAuth} from "firebase-admin/auth";
+
+function init(){
+ if(getApps().length)return;
+ const projectId=process.env.FIREBASE_PROJECT_ID,clientEmail=process.env.FIREBASE_CLIENT_EMAIL,privateKey=process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g,"\n");
+ if(!projectId||!clientEmail||!privateKey)throw new Error("Firebase Admin não configurado");
+ initializeApp({credential:cert({projectId,clientEmail,privateKey})});
+}
+function clean(value,max=160){return String(value??"").replace(/[<>]/g,"").trim().slice(0,max)}
+export default async function handler(req,res){
+ if(req.method!=="GET"&&req.method!=="POST")return res.status(405).json({error:"method_not_allowed"});
+ try{
+  init();const db=getFirestore();
+  if(req.method==="GET"&&req.query.action==="display"){
+   const slug=clean(req.query.slug,90).toLowerCase(),key=clean(req.query.key,128);
+   if(!/^[a-z0-9-]{1,90}$/.test(slug)||key.length<32)return res.status(400).json({error:"invalid_display"});
+   const mapping=await db.collection("restaurantSlugs").doc(slug).get();
+   if(!mapping.exists||mapping.data()?.active===false)return res.status(404).json({error:"store_not_found"});
+   const rid=String(mapping.data()?.restaurantId||"");
+   if(!/^[A-Za-z0-9_-]{5,128}$/.test(rid))return res.status(404).json({error:"store_not_found"});
+   const restaurant=db.collection("restaurants").doc(rid);
+   const [store,configSnap,publicSnap,categoriesSnap,productsSnap,promotionsSnap,ordersSnap]=await Promise.all([
+    restaurant.get(),restaurant.collection("settings").doc("dishyTV").get(),restaurant.collection("settings").doc("public").get(),
+    restaurant.collection("categories").get(),restaurant.collection("products").get(),restaurant.collection("promotions").get(),
+    restaurant.collection("orders").orderBy("createdAt","desc").limit(100).get()
+   ]);
+   const config=configSnap.data()||{};
+   if(!store.exists||store.data()?.status!=="active"||config.enabled!==true||config.displayKey!==key)return res.status(403).json({error:"display_not_enabled"});
+   const pub=publicSnap.data()||{};
+   const categories=categoriesSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false).map(x=>({id:x.id,name:clean(x.name,80),imageUrl:clean(x.imageUrl,500),order:Number(x.order)||0})).sort((a,b)=>a.order-b.order);
+   const products=productsSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active===true).map(x=>({id:x.id,name:clean(x.name,100),description:clean(x.description,180),imageUrl:clean(x.imageUrl,500),priceCents:Number(x.priceCents)||0,categoryId:clean(x.categoryId,128)})).slice(0,120);
+   const promotions=promotionsSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active===true).map(x=>({id:x.id,title:clean(x.title||x.name,100),description:clean(x.description,180),imageUrl:clean(x.imageUrl,500)})).slice(0,40);
+   const orders=config.callReady===false?[]:ordersSnap.docs.map(d=>({id:d.id,...d.data()})).filter(o=>o.status==="READY"&&["PICKUP","TABLE"].includes(o.channel)).map(o=>({id:o.id,number:clean(o.number,30),customerName:clean(o.customerSnapshot?.name||"Cliente",60),channel:o.channel,table:clean(o.table,40),readyAt:o.statusTimestamps?.READY?.toDate?.()?.toISOString?.()||null}));
+   res.setHeader("Cache-Control","no-store");
+   return res.status(200).json({restaurantId:rid,name:clean(pub.name||store.data()?.name||"Dishy",80),city:clean(pub.city,80),state:clean(pub.state,2),logoUrl:clean(pub.logoUrl,500),brandPrimary:/^#[0-9a-f]{6}$/i.test(pub.brandPrimary||"")?pub.brandPrimary:"#f97316",orientation:config.orientation==="portrait"?"portrait":"landscape",showOffers:config.showOffers!==false,showMenu:config.showMenu!==false,showWeather:config.showWeather!==false,showFootball:config.showFootball!==false,gcText:clean(config.gcText,160),menuSpeed:Number(config.menuSpeed)||30,offerDuration:Number(config.offerDuration)||10,categories,products,promotions,orders,updatedAt:Date.now()});
+  }
+  if(req.method==="POST"&&req.body?.action==="setDishyTVEnabled"){
+   const h=req.headers.authorization||"";if(!h.startsWith("Bearer "))return res.status(401).json({error:"unauthorized"});
+   const user=await getAuth().verifyIdToken(h.slice(7),true),master=await db.collection("platformAdmins").doc(user.uid).get();
+   if(master.data()?.active!==true)return res.status(403).json({error:"master_only"});
+   const rid=String(req.body.restaurantId||""),enabled=req.body.enabled===true;
+   if(!/^[A-Za-z0-9_-]{5,128}$/.test(rid))return res.status(400).json({error:"invalid_restaurant"});
+   const ref=db.collection("restaurants").doc(rid),snap=await ref.get();if(!snap.exists)return res.status(404).json({error:"restaurant_not_found"});
+   await ref.set({dishyTVEnabled:enabled,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+   await ref.collection("settings").doc("dishyTV").set({enabled,updatedAt:FieldValue.serverTimestamp(),updatedBy:user.uid},{merge:true});
+   await ref.collection("audit").add({action:"MASTER_SET_DISHY_TV",enabled,actorUid:user.uid,createdAt:FieldValue.serverTimestamp()});
+   return res.status(200).json({ok:true,enabled});
+  }
+  return res.status(400).json({error:"invalid_action"});
+ }catch(error){console.error("dishy_tv_api_error",error);return res.status(500).json({error:"internal_error"});}
+}
