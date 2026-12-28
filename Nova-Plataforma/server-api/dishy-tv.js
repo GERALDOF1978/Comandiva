@@ -39,18 +39,26 @@ export default async function handler(req,res){
    res.setHeader("Cache-Control","public, max-age=300, s-maxage=300");
    return res.status(200).json({alerts:found.slice(0,5),source:"INMET",updatedAt:Date.now()});
   }
-  if(req.method==="GET"&&req.query.action==="display"){
-   const slug=clean(req.query.slug,90).toLowerCase(),key=clean(req.query.key,128);
+  if(req.method==="GET"&&["display","orders"].includes(String(req.query.action||""))){
+   const action=String(req.query.action||""),slug=clean(req.query.slug,90).toLowerCase(),key=clean(req.query.key,128);
    if(!/^[a-z0-9-]{1,90}$/.test(slug)||key.length<32)return res.status(400).json({error:"invalid_display"});
    const mapping=await db.collection("restaurantSlugs").doc(slug).get();
    if(!mapping.exists||mapping.data()?.active===false)return res.status(404).json({error:"store_not_found"});
    const rid=String(mapping.data()?.restaurantId||"");
    if(!/^[A-Za-z0-9_-]{5,128}$/.test(rid))return res.status(404).json({error:"store_not_found"});
-   const restaurant=db.collection("restaurants").doc(rid);
-   const [store,configSnap,publicSnap,categoriesSnap,productsSnap,promotionsSnap,ordersSnap]=await Promise.all([
-    restaurant.get(),restaurant.collection("settings").doc("dishyTV").get(),restaurant.collection("settings").doc("public").get(),
-    restaurant.collection("categories").get(),restaurant.collection("products").get(),restaurant.collection("promotions").get(),
-    restaurant.collection("orders").orderBy("createdAt","desc").limit(100).get()
+   const restaurant=db.collection("restaurants").doc(rid),configRef=restaurant.collection("settings").doc("dishyTV");
+   if(action==="orders"){
+    const configSnap=await configRef.get(),config=configSnap.data()||{};
+    if(config.enabled!==true||config.displayKey!==key)return res.status(403).json({error:"display_not_enabled"});
+    if(config.callReady===false)return res.status(200).json({orders:[]});
+    const ordersSnap=await restaurant.collection("orders").where("status","==","READY").limit(30).get();
+    const orders=ordersSnap.docs.map(d=>({id:d.id,...d.data()})).filter(o=>["PICKUP","TABLE"].includes(o.channel)).map(o=>({id:o.id,number:clean(o.number,30),customerName:clean(o.customerSnapshot?.name||"Cliente",60),channel:o.channel,table:clean(o.table,40),readyAt:o.statusTimestamps?.READY?.toDate?.()?.toISOString?.()||null})).sort((a,b)=>String(b.readyAt||"").localeCompare(String(a.readyAt||"")));
+    res.setHeader("Cache-Control","private, max-age=5");
+    return res.status(200).json({orders,updatedAt:Date.now()});
+   }
+   const [store,configSnap,publicSnap,categoriesSnap,productsSnap,promotionsSnap]=await Promise.all([
+    restaurant.get(),configRef.get(),restaurant.collection("settings").doc("public").get(),
+    restaurant.collection("categories").get(),restaurant.collection("products").get(),restaurant.collection("promotions").get()
    ]);
    const config=configSnap.data()||{};
    if(!store.exists||store.data()?.status!=="active"||config.enabled!==true||config.displayKey!==key)return res.status(403).json({error:"display_not_enabled"});
@@ -58,9 +66,8 @@ export default async function handler(req,res){
    const categories=categoriesSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false).map(x=>({id:x.id,name:clean(x.name,80),imageUrl:clean(x.imageUrl,500),order:Number(x.order)||0})).sort((a,b)=>a.order-b.order);
    const products=productsSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active===true).map(x=>({id:x.id,name:clean(x.name,100),description:clean(x.description,180),imageUrl:clean(x.imageUrl,500),priceCents:Number(x.priceCents)||0,categoryId:clean(x.categoryId,128)})).slice(0,120);
    const promotions=promotionsSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active===true).map(x=>({id:x.id,title:clean(x.title||x.name,100),description:clean(x.description,180),imageUrl:clean(x.imageUrl,500)})).slice(0,40);
-   const orders=config.callReady===false?[]:ordersSnap.docs.map(d=>({id:d.id,...d.data()})).filter(o=>o.status==="READY"&&["PICKUP","TABLE"].includes(o.channel)).map(o=>({id:o.id,number:clean(o.number,30),customerName:clean(o.customerSnapshot?.name||"Cliente",60),channel:o.channel,table:clean(o.table,40),readyAt:o.statusTimestamps?.READY?.toDate?.()?.toISOString?.()||null}));
-   res.setHeader("Cache-Control","no-store");
-   return res.status(200).json({restaurantId:rid,name:clean(pub.name||store.data()?.name||"Dishy",80),city:clean(pub.city,80),state:clean(pub.state,2),latitude:Number.isFinite(Number(pub.latitude))?Number(pub.latitude):null,longitude:Number.isFinite(Number(pub.longitude))?Number(pub.longitude):null,logoUrl:clean(pub.logoUrl,500),brandPrimary:/^#[0-9a-f]{6}$/i.test(pub.brandPrimary||"")?pub.brandPrimary:"#f97316",orientation:config.orientation==="portrait"?"portrait":"landscape",showOffers:config.showOffers!==false,showMenu:config.showMenu!==false,showWeather:config.showWeather!==false,showFootball:config.showFootball!==false,gcText:clean(config.gcText,160),menuSpeed:Number(config.menuSpeed)||30,offerDuration:Number(config.offerDuration)||10,categories,products,promotions,orders,updatedAt:Date.now()});
+   res.setHeader("Cache-Control","public, max-age=30, s-maxage=60, stale-while-revalidate=120");
+   return res.status(200).json({restaurantId:rid,name:clean(pub.name||store.data()?.name||"Dishy",80),city:clean(pub.city,80),state:clean(pub.state,2),latitude:Number.isFinite(Number(pub.latitude))?Number(pub.latitude):null,longitude:Number.isFinite(Number(pub.longitude))?Number(pub.longitude):null,logoUrl:clean(pub.logoUrl,500),brandPrimary:/^#[0-9a-f]{6}$/i.test(pub.brandPrimary||"")?pub.brandPrimary:"#f97316",orientation:config.orientation==="portrait"?"portrait":"landscape",showOffers:config.showOffers!==false,showMenu:config.showMenu!==false,showWeather:config.showWeather!==false,showFootball:config.showFootball!==false,gcText:clean(config.gcText,160),menuSpeed:Number(config.menuSpeed)||30,offerDuration:Number(config.offerDuration)||10,categories,products,promotions,orders:[],updatedAt:Date.now()});
   }
   if(req.method==="POST"&&req.body?.action==="setDishyTVEnabled"){
    const h=req.headers.authorization||"";if(!h.startsWith("Bearer "))return res.status(401).json({error:"unauthorized"});
