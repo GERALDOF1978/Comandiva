@@ -14,6 +14,27 @@ export default async function handler(req,res){
  if(req.method!=="GET"&&req.method!=="POST")return res.status(405).json({error:"method_not_allowed"});
  try{
   init();const db=getFirestore();
+  if(req.method==="GET"&&req.query.action==="weatherForecast"){
+   const city=clean(req.query.city,80),state=clean(req.query.state,80);
+   if(!city)return res.status(400).json({error:"invalid_location"});
+   let latitude=Number(req.query.latitude),longitude=Number(req.query.longitude);
+   if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||!latitude||!longitude){
+    const geocode=await fetch("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(city)+"&count=10&language=pt&format=json",{signal:AbortSignal.timeout(9000)});
+    if(!geocode.ok)throw new Error("geocoding_unavailable");
+    const gd=await geocode.json(),places=gd.results||[];
+    const stateKey=state.toLocaleLowerCase("pt-BR");
+    const place=places.find(p=>String(p.country_code||"").toUpperCase()==="BR"&&(!stateKey||String(p.admin1||"").toLocaleLowerCase("pt-BR").includes(stateKey)))||places.find(p=>String(p.country_code||"").toUpperCase()==="BR")||places[0];
+    if(!place)return res.status(404).json({error:"city_not_found"});
+    latitude=place.latitude;longitude=place.longitude;
+   }
+   const url="https://api.open-meteo.com/v1/forecast?latitude="+latitude+"&longitude="+longitude+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FSao_Paulo&forecast_days=3";
+   const upstream=await fetch(url,{signal:AbortSignal.timeout(9000)});
+   if(!upstream.ok)throw new Error("forecast_unavailable");
+   const forecastData=await upstream.json();
+   if(!forecastData.current)throw new Error("forecast_empty");
+   res.setHeader("Cache-Control","public, max-age=300, s-maxage=900, stale-while-revalidate=3600");
+   return res.status(200).json({current:forecastData.current,daily:forecastData.daily||{}});
+  }
   if(req.method==="GET"&&req.query.action==="weatherAlerts"){
    const city=clean(req.query.city,80).toLocaleLowerCase("pt-BR"),state=clean(req.query.state,2).toUpperCase();
    if(!city)return res.status(400).json({error:"invalid_location"});
