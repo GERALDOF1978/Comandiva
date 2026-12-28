@@ -510,7 +510,7 @@ export default async function handler(req,res){
   const trialPlan=planCatalog.docs.find(p=>p.id==="trial")?.data()||{};
   res.setHeader("Cache-Control","private, no-store");
   return res.status(200).json({
-    subscription:{planId,status:raw?.status||"unknown",trialEndsAt:iso(raw?.trialEndsAt),updatedAt:iso(raw?.updatedAt)},
+    subscription:{planId,status:raw?.status==="trial"?"active":raw?.status||"unknown",updatedAt:iso(raw?.updatedAt)},
     plan:plan?.exists?{name:plan.data().name,priceCents:plan.data().priceCents,active:plan.data().active,modules:normalizePlanModules(plan.data().modules)}:(planId==="trial"?{name:"Plano Grátis",priceCents:0,active:true,modules:PLAN_MODULES}:null),
     availablePlans:[{id:"trial",name:"Plano Grátis",priceCents:0,modules:normalizePlanModules(trialPlan.modules)},...availablePlans]
   });
