@@ -1,5 +1,13 @@
 import React,{useEffect,useMemo,useState} from "react";
+import {initializeApp,getApps} from "firebase/app";
+import {getAuth,inMemoryPersistence,setPersistence,signInWithCustomToken,signOut} from "firebase/auth";
+import {collection,getFirestore,limit,onSnapshot,query,where} from "firebase/firestore";
+import {firebaseConfig} from "../lib/firebase";
 import "../dishy-tv-display.css";
+
+const tvApp=getApps().find(app=>app.name==="DishyTVOrders")||initializeApp(firebaseConfig,"DishyTVOrders");
+const tvAuth=getAuth(tvApp);
+const tvDb=getFirestore(tvApp);
 
 const weatherLabel=code=>{
  if(code===0)return "Céu limpo";
@@ -16,7 +24,63 @@ export default function DishyTVDisplay({slug,keyValue}){
  const[data,setData]=useState(null),[error,setError]=useState(""),[index,setIndex]=useState(0),[clock,setClock]=useState(new Date());
  const[weather,setWeather]=useState(null),[alerts,setAlerts]=useState([]),[fullscreen,setFullscreen]=useState(false),[footballDay,setFootballDay]=useState("ontem");
  useEffect(()=>{let live=true;const load=async()=>{try{const r=await fetch("/api/create-restaurant?action=display&slug="+encodeURIComponent(slug)+"&key="+encodeURIComponent(keyValue));const d=await r.json();if(!r.ok)throw Error(d.error||"display_error");if(live){setData(v=>({...d,orders:v?.orders||[]}));setError("")}}catch(e){if(live)setError(e.message==="display_not_enabled"?"Dishy TV ainda não foi liberado pelo painel Master.":"Não foi possível carregar a programação.")}};load();const poll=setInterval(load,60000),tick=setInterval(()=>setClock(new Date()),1000);return()=>{live=false;clearInterval(poll);clearInterval(tick)}},[slug,keyValue]);
- useEffect(()=>{let live=true;const loadOrders=async()=>{try{const r=await fetch("/api/create-restaurant?action=orders&slug="+encodeURIComponent(slug)+"&key="+encodeURIComponent(keyValue));const d=await r.json();if(!r.ok)throw Error(d.error||"orders_error");if(live)setData(v=>v?({...v,orders:Array.isArray(d.orders)?d.orders:[]}):v)}catch{}};loadOrders();const poll=setInterval(loadOrders,15000);return()=>{live=false;clearInterval(poll)}},[slug,keyValue]);
+ useEffect(()=>{
+  let live=true,unsubscribe=null,fallbackTimer=null,retryTimer=null,fallbackStarted=false;
+  const pollOrders=async()=>{
+   try{
+    const r=await fetch("/api/create-restaurant?action=orders&slug="+encodeURIComponent(slug)+"&key="+encodeURIComponent(keyValue));
+    const d=await r.json();if(!r.ok)throw Error(d.error||"orders_error");
+    if(live)setData(v=>v?({...v,orders:Array.isArray(d.orders)?d.orders:[]}):v);
+   }catch{}
+  };
+  const startFallback=()=>{
+   if(fallbackStarted||!live)return;
+   fallbackStarted=true;pollOrders();fallbackTimer=setInterval(pollOrders,15000);
+  };
+  const connect=async()=>{
+   try{
+    const r=await fetch("/api/create-restaurant?action=ordersToken&slug="+encodeURIComponent(slug)+"&key="+encodeURIComponent(keyValue),{cache:"no-store"});
+    const d=await r.json();if(!r.ok)throw Error(d.error||"orders_token_error");
+    if(!live)return;
+    if(d.enabled===false){
+     setData(v=>v?({...v,orders:[]}):v);
+     retryTimer=setTimeout(connect,60000);
+     return;
+    }
+    await setPersistence(tvAuth,inMemoryPersistence);
+    await signInWithCustomToken(tvAuth,d.token);
+    if(!live)return;
+    const readyQuery=query(
+     collection(tvDb,"restaurants",d.restaurantId,"orders"),
+     where("status","==","READY"),
+     where("channel","in",["PICKUP","TABLE"]),
+     limit(100)
+    );
+    unsubscribe=onSnapshot(readyQuery,snapshot=>{
+     const orders=snapshot.docs.map(item=>{
+      const order=item.data();
+      return {
+       id:item.id,
+       number:String(order.number??""),
+       customerName:String(order.customerSnapshot?.name||"Cliente"),
+       channel:order.channel,
+       table:String(order.table||""),
+       readyAt:order.statusTimestamps?.READY?.toDate?.()?.toISOString?.()||null
+      };
+     }).sort((a,b)=>String(b.readyAt||"").localeCompare(String(a.readyAt||"")));
+     if(live)setData(v=>v?({...v,orders}):v);
+    },()=>startFallback());
+   }catch{startFallback()}
+  };
+  connect();
+  return()=>{
+   live=false;
+   if(unsubscribe)unsubscribe();
+   if(fallbackTimer)clearInterval(fallbackTimer);
+   if(retryTimer)clearTimeout(retryTimer);
+   signOut(tvAuth).catch(()=>{});
+  };
+ },[slug,keyValue]);
  const slides=useMemo(()=>[...(data?.showOffers?(data?.promotions||[]).map(x=>({...x,kind:"offer"})):[]),...(data?.showMenu?(data?.products||[]).map(x=>({...x,title:x.name,kind:"product"})):[])],[data?.showOffers,data?.promotions,data?.showMenu,data?.products]);
  const footballDays=["ontem","hoje","amanha"];
  const footballUrl="https://jogosfutebol.com.br/embed/jogos?campeonatos=copa-do-brasil,brasileirao,libertadores,eliminatorias-sul-americanas,copa-sul-americana,champions-league,premier-league,brasileirao-serie-b,copa-do-mundo,copa-intercontinental,mundial-de-clubes,la-liga,copa-do-nordeste,paulista,carioca,bundesliga,europa-league,amistosos-internacionais,brasileirao-serie-c,brasileirao-feminino-a1,recopa-sul-americana,mineiro,gaucho,supercopa-do-brasil,baiano,pernambucano,brasileirao-serie-d,paranaense,catarinense,libertadores-feminina,copa-verde,copa-do-brasil-sub-20,brasileirao-sub-20,paraense,goiano,paraibano,potiguar,brasiliense,maranhense,piauiense,sergipano,alagoano,kings-cup-brasil,paulista-a2,paulista-a3,copa-santa-catarina,copa-paulista,mato-grossense,sul-mato-grossense,tocantinense,capixaba,acreano,amapaense,rondoniense,roraimense,copinha,paulista-a4,paulista-serie-b&dia="+footballDay+"&tema=escuro";
