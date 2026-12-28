@@ -401,7 +401,6 @@ function MyPlanPage({user,membership}){
    {data&&<><div className="myPlanDetails">
     <div><small>Plano atual</small><h3>{data.plan?.name||(activeId==="trial"?"Plano Grátis":activeId)}</h3></div>
     <div><small>Situação</small><h3>{statuses[sub?.status]||sub?.status||"Não informado"}</h3></div>
-    {sub?.status==="trial"&&<>}
     {activeId!=="trial"&&data.plan?.priceCents!=null&&<div><small>Valor cadastrado do plano</small><h3>{money(data.plan.priceCents)}/mês</h3></div>}
     <div className="myPlanModules"><small>Módulos incluídos no seu plano</small><p>{normalizePlanModules(data.plan?.modules).join(" • ")}</p></div>
    </div>
