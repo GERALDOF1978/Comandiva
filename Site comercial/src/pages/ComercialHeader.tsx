@@ -3,14 +3,8 @@ import { useEffect } from "react";
 import { track } from "@/lib/track";
 
 const PRIMARY_LINK_CLASSES =
-  "inline-flex h-11 items-center justify-center sm:h-9 gap-1.5 rounded-lg bg-gradient-to-r from-[#008cfe] to-[#6146fd] px-4 text-sm font-semibold text-white shadow-md shadow-[#6146fd]/20 transition-all duration-200 hover:brightness-110";
+  "inline-flex min-h-10 items-center justify-center rounded-lg bg-gradient-to-r from-[#008cfe] to-[#6146fd] px-4 text-sm font-semibold text-white shadow-md shadow-[#6146fd]/20 transition-all duration-200 hover:brightness-110";
 
-/**
- * Cabeçalho compartilhado das páginas públicas (/comercial/*). A logo real
- * (client/public/mm-logo-full.png) já vem com fundo escuro embutido (não é
- * PNG com transparência) — por isso fica dentro de um badge escuro em vez de
- * solta direto no header claro, senão apareceria uma caixa mal-encaixada.
- */
 export function ComercialHeader({ showNav = true }: { showNav?: boolean }) {
   useEffect(() => {
     document.title = "Comandiva — Sistema para restaurantes";
@@ -24,23 +18,21 @@ export function ComercialHeader({ showNav = true }: { showNav?: boolean }) {
       >
         Pular para o conteúdo
       </a>
-      <header className="sticky top-0 z-10 border-b border-border bg-paper/90 backdrop-blur">
-      <div className="flex w-full items-center justify-between px-6 py-3">
-        <Link href="/comercial" className="inline-flex items-center rounded-lg bg-[#1a1a1a] px-3 py-1.5">
-          <img src="/mm-logo-header.png" alt="Comandiva" width={226} height={96} className="h-7 w-auto sm:h-8" />
-        </Link>
-        {showNav && (
-          <nav className="flex items-center gap-4 text-sm">
-            <Link href="/comercial/planos" className="hidden text-ink-soft hover:text-ink sm:inline">
-              Planos
-            </Link>
-            <Link href="/comercial/planos" className={PRIMARY_LINK_CLASSES} onClick={() => track("cta_click")}>
-              Começar agora
-            </Link>
-          </nav>
-        )}
-      </div>
-    </header>
+      <header className="sticky top-0 z-20 border-b border-border bg-paper/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3 sm:px-6">
+          <Link href="/comercial" className="inline-flex shrink-0 items-center rounded-lg bg-[#1a1a1a] px-3 py-1.5">
+            <img src="/mm-logo-header.png" alt="Comandiva" width={226} height={96} className="h-7 w-auto sm:h-8" />
+          </Link>
+          {showNav && (
+            <nav aria-label="Navegação principal" className="flex items-center gap-3 sm:gap-5">
+              <a href="/comercial#recursos" className="hidden text-sm text-ink-soft transition hover:text-ink sm:inline">Recursos</a>
+              <a href="/comercial#como-funciona" className="hidden text-sm text-ink-soft transition hover:text-ink sm:inline">Como funciona</a>
+              <Link href="/comercial/planos" className="text-sm text-ink-soft transition hover:text-ink">Planos</Link>
+              <Link href="/comercial/planos" className={PRIMARY_LINK_CLASSES} onClick={() => track("cta_click")}>Começar</Link>
+            </nav>
+          )}
+        </div>
+      </header>
     </>
   );
 }
