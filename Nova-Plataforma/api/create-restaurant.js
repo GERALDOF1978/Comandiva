@@ -93,6 +93,7 @@ export default async function handler(req,res){
         return res.status(200).json({resellers,commissions,referrals});
       }
       const operation=String(req.body?.operation||"");
+      if(operation==="create")return res.status(403).json({error:"owner_reseller_only"});
       if(operation==="create"){
         const name=String(req.body?.name||"").trim().slice(0,100),email=String(req.body?.email||"").trim().toLowerCase().slice(0,254),phone=String(req.body?.phone||"").replace(/[^0-9+]/g,"").slice(0,20);
         if(name.length<3||(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))return res.status(400).json({error:"invalid_reseller"});
@@ -139,6 +140,83 @@ export default async function handler(req,res){
         return res.status(200).json({ok:true});
       }
       return res.status(400).json({error:"invalid_reseller_operation"});
+    }
+    if(actionName==="ownerReferral"){
+      res.setHeader("Cache-Control","private, no-store");
+      const db=getFirestore(),restaurantId=String(req.method==="GET"?req.query?.restaurantId||"":req.body?.restaurantId||"");
+      if(!/^[A-Za-z0-9_-]{5,128}$/.test(restaurantId))return res.status(400).json({error:"invalid_restaurant"});
+      const restaurantRef=db.collection("restaurants").doc(restaurantId);
+      const [store,member,linked]=await Promise.all([
+        restaurantRef.get(),
+        restaurantRef.collection("members").doc(decoded.uid).get(),
+        db.collection("userRestaurantAccess").doc(decoded.uid).collection("restaurants").doc(restaurantId).get()
+      ]);
+      const isOwner=store.exists&&store.data()?.ownerUid===decoded.uid;
+      const isLinkedOwner=member.exists&&member.data()?.active===true&&member.data()?.role==="owner"&&linked.exists&&linked.data()?.active===true&&linked.data()?.role==="owner";
+      if(!isOwner&&!isLinkedOwner)return res.status(403).json({error:"owner_only"});
+      const resellerRef=db.collection("resellers").doc("owner_"+restaurantId);
+      if(req.method==="POST"){
+        if(req.body?.operation!=="create")return res.status(400).json({error:"invalid_owner_referral_operation"});
+        if(decoded.email_verified!==true)return res.status(403).json({error:"email_not_verified"});
+        const existing=await resellerRef.get();
+        if(existing.exists){
+          if(existing.data()?.ownerUid!==decoded.uid||existing.data()?.restaurantId!==restaurantId)return res.status(409).json({error:"reseller_already_linked"});
+          return res.status(200).json({ok:true,reseller:{id:existing.id,...existing.data()}});
+        }
+        let createdReseller=null;
+        for(let attempt=0;attempt<8&&!createdReseller;attempt++){
+          const candidate="DISHY-"+randomBytes(4).toString("hex").toUpperCase(),codeRef=db.collection("resellerCodes").doc(candidate);
+          const result=await db.runTransaction(async tx=>{
+            const [codeSnap,resellerSnap]=await Promise.all([tx.get(codeRef),tx.get(resellerRef)]);
+            if(resellerSnap.exists)return {existing:{id:resellerSnap.id,...resellerSnap.data()}};
+            if(codeSnap.exists)return null;
+            const now=FieldValue.serverTimestamp(),name=String(store.data()?.name||"Proprietário Dishy").slice(0,100);
+            const reseller={name,email:String(decoded.email||"").slice(0,254),phone:String(store.data()?.phone||"").slice(0,20),code:candidate,active:true,commissionPercent:20,commissionLimit:10,ownerUid:decoded.uid,restaurantId,createdAt:now,createdBy:decoded.uid};
+            tx.create(codeRef,{resellerId:resellerRef.id,active:true,createdAt:now});
+            tx.create(resellerRef,reseller);
+            tx.create(db.collection("platformAudit").doc(),{action:"OWNER_CREATE_RESELLER_CODE",resellerId:resellerRef.id,restaurantId,code:candidate,actorUid:decoded.uid,createdAt:now});
+            return {created:{id:resellerRef.id,...reseller,code:candidate}};
+          });
+          createdReseller=result?.created||result?.existing||null;
+        }
+        if(!createdReseller)return res.status(503).json({error:"reseller_code_generation_failed"});
+        return res.status(201).json({ok:true,reseller:createdReseller});
+      }
+      if(req.method!=="GET")return res.status(405).json({error:"method_not_allowed"});
+      const resellerSnap=await resellerRef.get();
+      if(!resellerSnap.exists)return res.status(200).json({reseller:null,referrals:[],commissions:[]});
+      if(resellerSnap.data()?.ownerUid!==decoded.uid||resellerSnap.data()?.restaurantId!==restaurantId)return res.status(403).json({error:"owner_only"});
+      const [referralDocs,commissionDocs]=await Promise.all([
+        db.collection("restaurants").where("resellerId","==",resellerRef.id).limit(2000).get(),
+        db.collection("resellerCommissions").where("resellerId","==",resellerRef.id).limit(1000).get()
+      ]);
+      const iso=value=>value?.toDate?.()?.toISOString?.()||(value instanceof Date?value.toISOString():null);
+      const referrals=referralDocs.docs.map(d=>({id:d.id,name:d.data()?.name||"",createdAt:iso(d.data()?.createdAt),status:d.data()?.status||"active"})).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+      const commissions=commissionDocs.docs.map(d=>({id:d.id,...d.data(),paidAt:iso(d.data()?.paidAt),createdAt:iso(d.data()?.createdAt)})).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+      return res.status(200).json({reseller:{id:resellerSnap.id,...resellerSnap.data()},referrals,commissions});
+    }
+    if(actionName==="masterSalesOverview"){
+      if(req.method!=="GET")return res.status(405).json({error:"method_not_allowed"});
+      res.setHeader("Cache-Control","private, no-store");
+      const db=getFirestore(),master=await db.collection("platformAdmins").doc(decoded.uid).get();
+      if(master.data()?.active!==true)return res.status(403).json({error:"master_access_denied"});
+      const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit"}).formatToParts(new Date());
+      const year=Number(parts.find(x=>x.type==="year")?.value),month=Number(parts.find(x=>x.type==="month")?.value);
+      const monthStart=new Date(Date.UTC(year,month-1,1)+3*60*60*1000);
+      const orders=await db.collectionGroup("orders").where("createdAt",">=",monthStart).get();
+      const totals=new Map();
+      for(const orderDoc of orders.docs){
+        const path=orderDoc.ref.path.split("/");
+        if(path.length!==4||path[0]!=="restaurants"||path[2]!=="orders")continue;
+        const order=orderDoc.data()||{},status=String(order.status||"").toUpperCase(),method=String(order.paymentMethod||"").toUpperCase();
+        const paid=String(order.paymentStatus||"").toUpperCase()==="PAID"||(["CASH","CARD_ON_DELIVERY"].includes(method)&&status==="COMPLETED");
+        if(!paid||status==="CANCELLED")continue;
+        const amount=Number(order.totalCents||0);
+        if(!Number.isSafeInteger(amount)||amount<=0)continue;
+        const restaurantId=path[1],current=totals.get(restaurantId)||{restaurantId,grossCents:0,orderCount:0};
+        current.grossCents+=amount;current.orderCount++;totals.set(restaurantId,current);
+      }
+      return res.status(200).json({monthStart:monthStart.toISOString(),sales:[...totals.values()]});
     }
     const gatedActions={posTapSettings:"PDV",posSale:"PDV",pointTerminals:"PDV",pointSelectTerminal:"PDV",addEmployee:"Funcionários e permissões",setEmployeePermissions:"Funcionários e permissões",shifts:"Equipe em serviço",shift:"Equipe em serviço"};
     if(gatedActions[actionName]){
