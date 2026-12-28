@@ -38,6 +38,4 @@ jobs:
 
       - name: Publicar somente regras e índices
         working-directory: Nova-Plataforma
-        env:
-          GOOGLE_APPLICATION_CREDENTIALS: ${{ env.GOOGLE_APPLICATION_CREDENTIALS }}
         run: firebase deploy --only firestore:rules,firestore:indexes --project saas-delivery-551a4 --non-interactive
