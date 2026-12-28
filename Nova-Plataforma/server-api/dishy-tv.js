@@ -1,6 +1,7 @@
 import {cert,getApps,initializeApp} from "firebase-admin/app";
 import {FieldValue,getFirestore} from "firebase-admin/firestore";
 import {getAuth} from "firebase-admin/auth";
+import {createHash} from "node:crypto";
 
 function init(){
  if(getApps().length)return;
@@ -39,7 +40,7 @@ export default async function handler(req,res){
    res.setHeader("Cache-Control","public, max-age=300, s-maxage=300");
    return res.status(200).json({alerts:found.slice(0,5),source:"INMET",updatedAt:Date.now()});
   }
-  if(req.method==="GET"&&["display","orders"].includes(String(req.query.action||""))){
+  if(req.method==="GET"&&["display","orders","ordersToken"].includes(String(req.query.action||""))){
    const action=String(req.query.action||""),slug=clean(req.query.slug,90).toLowerCase(),key=clean(req.query.key,128);
    if(!/^[a-z0-9-]{1,90}$/.test(slug)||key.length<32)return res.status(400).json({error:"invalid_display"});
    const mapping=await db.collection("restaurantSlugs").doc(slug).get();
@@ -47,6 +48,15 @@ export default async function handler(req,res){
    const rid=String(mapping.data()?.restaurantId||"");
    if(!/^[A-Za-z0-9_-]{5,128}$/.test(rid))return res.status(404).json({error:"store_not_found"});
    const restaurant=db.collection("restaurants").doc(rid),configRef=restaurant.collection("settings").doc("dishyTV");
+   if(action==="ordersToken"){
+    const configSnap=await configRef.get(),config=configSnap.data()||{};
+    if(config.enabled!==true||config.displayKey!==key)return res.status(403).json({error:"display_not_enabled"});
+    res.setHeader("Cache-Control","private, no-store");
+    if(config.callReady===false)return res.status(200).json({enabled:false});
+    const uid="dishy-tv-"+createHash("sha256").update(rid).digest("hex").slice(0,40);
+    const token=await getAuth().createCustomToken(uid,{dishyTv:true,restaurantId:rid});
+    return res.status(200).json({enabled:true,restaurantId:rid,token});
+   }
    if(action==="orders"){
     const configSnap=await configRef.get(),config=configSnap.data()||{};
     if(config.enabled!==true||config.displayKey!==key)return res.status(403).json({error:"display_not_enabled"});
