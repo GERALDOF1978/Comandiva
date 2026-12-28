@@ -50,10 +50,10 @@ export default async function handler(req,res){
    if(action==="orders"){
     const configSnap=await configRef.get(),config=configSnap.data()||{};
     if(config.enabled!==true||config.displayKey!==key)return res.status(403).json({error:"display_not_enabled"});
-    if(config.callReady===false)return res.status(200).json({orders:[]});
-    const ordersSnap=await restaurant.collection("orders").where("status","==","READY").limit(30).get();
-    const orders=ordersSnap.docs.map(d=>({id:d.id,...d.data()})).filter(o=>["PICKUP","TABLE"].includes(o.channel)).map(o=>({id:o.id,number:clean(o.number,30),customerName:clean(o.customerSnapshot?.name||"Cliente",60),channel:o.channel,table:clean(o.table,40),readyAt:o.statusTimestamps?.READY?.toDate?.()?.toISOString?.()||null})).sort((a,b)=>String(b.readyAt||"").localeCompare(String(a.readyAt||"")));
     res.setHeader("Cache-Control","private, max-age=5");
+    if(config.callReady===false)return res.status(200).json({orders:[]});
+    const ordersSnap=await restaurant.collection("orders").where("status","==","READY").limit(100).get();
+    const orders=ordersSnap.docs.map(d=>({id:d.id,...d.data()})).filter(o=>["PICKUP","TABLE"].includes(o.channel)).map(o=>({id:o.id,number:clean(o.number,30),customerName:clean(o.customerSnapshot?.name||"Cliente",60),channel:o.channel,table:clean(o.table,40),readyAt:o.statusTimestamps?.READY?.toDate?.()?.toISOString?.()||null})).sort((a,b)=>String(b.readyAt||"").localeCompare(String(a.readyAt||"")));
     return res.status(200).json({orders,updatedAt:Date.now()});
    }
    const [store,configSnap,publicSnap,categoriesSnap,productsSnap,promotionsSnap]=await Promise.all([
