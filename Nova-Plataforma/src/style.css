@@ -1831,3 +1831,37 @@ body:has(.checkoutBackdrop) .dishyInstallFloating,body:has(.bairroModalBackdrop)
 
 /* Página comercial Dishy: cores suaves e neutras. */
 .dishySite{background:#f5f7fa!important;color:#344256!important}.dishyTop{border-bottom-color:#e3e9ef!important}.dishyLogo{color:#344256!important}.dishyTop nav a,.dishyFooter>a:last-child{color:#64748b!important}.dishyLogin{color:#536579!important;border-color:#d5dee7!important}.dishyEyebrow{color:#718ba5!important}.dishyHero h1 em{color:#718ba5!important}.dishyHeroText>p{color:#64748b!important}.dishyPrimary,.dishyTopCta{background:#718ba5!important;color:#fff!important}.dishySecondary{border-color:#d5dee7!important;color:#536579!important}.dishyHeroNote{color:#718096!important}.dishyHeroBenefits>span{color:#536579!important;background:#edf2f6!important;border-color:#dce4eb!important}.dishyFeature{background:#fff!important;border-color:#e3e9ef!important}.dishyFeatureIcon{background:#edf2f6!important;color:#718ba5!important}.dishyFeature p,.dishyStepsList small{color:#64748b!important}.dishySteps{background:#eef2f6!important;border-color:#e0e7ee!important}.dishyPlan{background:#fff!important;border-color:#e0e7ee!important}.dishyPlan.featured{border-color:#9aafc2!important;background:#f0f4f7!important}.dishyPlan>span{color:#718ba5!important}.dishyPlan p{color:#64748b!important}.dishyPlan>a{background:#718ba5!important;color:#fff!important}.dishyFinal{background:#e9eef3!important;border-color:#dce4eb!important}.dishyFinal p,.dishyFinal small{color:#64748b!important}.dishyOriginSpotlight{background:#e9eef3!important;color:#344256!important}.dishyOriginSpotlight h2{color:#344256!important}.dishyOriginSpotlight p{color:#64748b!important}.dishyOriginSpotlight a{background:#718ba5!important;color:#fff!important}.dishyNewFeature{background:#fff!important;border-color:#e3e9ef!important;color:#344256!important}.dishyNewFeature h3{color:#344256!important}.dishyNewFeature p{color:#64748b!important}.dishyNewFeature svg{color:#718ba5!important}
+
+
+/* Correção definitiva de contraste no site principal e novas áreas comerciais. */
+.dishySteps{background:#eef2f6!important;border-color:#e0e7ee!important;color:#344256!important}
+.dishySteps h2,.dishySteps strong{color:#344256!important}
+.dishySteps p,.dishyStepsList small{color:#64748b!important}
+.dishyStepsList>div{background:#fff!important;border-color:#dfe7ee!important}
+.dishyStepsList b{color:#8299ae!important}
+.dishyStepsList strong{color:#344256!important}
+.dishyPrice strong{color:#344256!important}
+.dishyPrice small{color:#718096!important}
+.dishyPlan h3{color:#344256!important}
+.dishyPlan>span{color:#718ba5!important}
+.dishyPlan p{color:#64748b!important}
+.dishyPlan.featured{background:#f0f4f7!important;border-color:#a9bac9!important}
+.dishyPlan>a{background:#718ba5!important;color:#fff!important}
+.dishyPricingNote{color:#718096!important}
+.dishyExtraInfo{background:#f5f7fa!important}
+.dishyExtraGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1160px;margin:0 auto}
+.dishyExtraGrid article{background:#fff;border:1px solid #e2e9ef;border-radius:18px;padding:24px;box-shadow:0 8px 22px #3442560a}
+.dishyExtraGrid article>svg{width:32px;height:32px;color:#718ba5;margin-bottom:14px}
+.dishyExtraGrid h3{font-size:19px;color:#344256;margin:0 0 9px}
+.dishyExtraGrid p{font-size:14px;line-height:1.65;color:#64748b;margin:0}
+.dishyResellerInfo{background:#f5f7fa!important}
+.dishyResellerBox{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,.7fr);gap:28px;align-items:center;max-width:1160px;margin:0 auto;padding:clamp(24px,4vw,42px);background:#fff;border:1px solid #e2e9ef;border-radius:22px;box-shadow:0 8px 22px #3442560a}
+.dishyResellerBox h2{font-size:clamp(28px,3vw,40px);line-height:1.15;color:#344256;margin:10px 0}
+.dishyResellerBox p,.dishyResellerBox li{font-size:14px;line-height:1.7;color:#64748b}
+.dishyResellerBox ul{padding-left:20px;margin:16px 0 22px}
+.dishyResellerBox aside{min-height:220px;border-radius:18px;background:#edf2f6;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px;color:#52677e}
+.dishyResellerBox aside strong{font-size:clamp(58px,7vw,78px);line-height:1;color:#718ba5;letter-spacing:-4px}
+.dishyResellerBox aside b{font-size:20px;margin:7px 0}
+.dishyResellerBox aside small{max-width:220px;font-size:12px;line-height:1.5;color:#718096}
+.dishyResellerBox aside svg{width:38px;height:38px;margin-top:15px;color:#8ca2b6}
+@media(max-width:760px){.dishyExtraGrid{grid-template-columns:1fr;gap:12px}.dishyExtraGrid article{padding:20px}.dishyResellerBox{grid-template-columns:1fr;gap:20px}.dishyResellerBox aside{min-height:180px}.dishyStepsList>div{padding:17px}.dishyPlanGrid.dishyPlansFour{grid-template-columns:1fr!important}.dishyPrice strong{font-size:34px!important}}
