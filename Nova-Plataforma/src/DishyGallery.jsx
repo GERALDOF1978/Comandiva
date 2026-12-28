@@ -20,7 +20,7 @@ const highlights=[
 ];
 export default function DishyGallery({variant='commercial'}) {
   const ads=variant==='ads';
-  const signup=ads?'/cadastro-anuncio?origem=anuncio':'/cadastro';
+  const plansUrl=ads?'/#planos':'#planos';
   return <section className={'dishy-gallery dishy-gallery--'+variant} id="demonstracao" aria-labelledby={'dishy-gallery-title-'+variant}>
     <div className="dishy-gallery__inner">
       <div className="dishy-gallery__intro">
@@ -43,7 +43,7 @@ export default function DishyGallery({variant='commercial'}) {
         <div className="dishy-gallery__extras-heading"><span className="dishy-gallery__eyebrow">MAIS DO QUE UM CARDÁPIO</span><h3>Seu restaurante organizado em um só lugar.</h3></div>
         <div className="dishy-gallery__highlights">{highlights.map(({Icon,title,description})=><article key={title}><span><Icon size={25}/></span><h4>{title}</h4><p>{description}</p></article>)}</div>
       </div>
-      <div className="dishy-gallery__action"><div><strong>Experimente o Dishy no seu negócio.</strong><p>Plano grátis para estabelecimentos com faturamento bruto mensal de até R$ 2.000. Acima dessa faixa, há planos mensais conforme o faturamento.</p></div><a href={signup}>Conhecer os planos <ArrowRight size={19}/></a></div>
+      <div className="dishy-gallery__action"><div><strong>Experimente o Dishy no seu negócio.</strong><p>Plano grátis para estabelecimentos com faturamento bruto mensal de até R$ 2.000. Acima dessa faixa, há planos mensais conforme o faturamento.</p></div><a href={plansUrl}>Conhecer os planos <ArrowRight size={19}/></a></div>
     </div>
   </section>;
 }
