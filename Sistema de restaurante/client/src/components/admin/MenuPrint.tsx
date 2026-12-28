@@ -7,6 +7,8 @@ const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "curren
 
 export default function MenuPrint() {
   const catalog = trpc.admin.catalog.useQuery();
+  const dashboard = trpc.admin.dashboard.useQuery();
+  const settings = dashboard.data?.settings;
   const [orientation, setOrientation] = useState<"portrait" | "landscape">("portrait");
   const [showImages, setShowImages] = useState(true);
   const categories = useMemo(() => {
@@ -45,8 +47,10 @@ export default function MenuPrint() {
 
       <div className="menu-print-document" data-orientation={orientation}>
         <header className="menu-print-header">
-          <h1>Cardápio</h1>
-          <p>Confira nossas opções</p>
+          {settings?.logoUrl ? <img src={settings.logoUrl} alt="" className="menu-print-logo" /> : null}
+          <h1>{settings?.storeName || "Cardápio"}</h1>
+          {settings?.shortDescription ? <p>{settings.shortDescription}</p> : <p>Confira nossas opções</p>}
+          {settings?.address || settings?.phone ? <p className="menu-print-contact">{[settings.address, settings.phone].filter(Boolean).join(" • ")}</p> : null}
         </header>
         {categories.map(category => (
           <section className="menu-print-category" key={category.id}>
@@ -76,8 +80,8 @@ export default function MenuPrint() {
           .menu-print-document, .menu-print-document * { visibility:visible !important; }
           .menu-print-document { display:block !important; position:absolute; inset:0 auto auto 0; width:100%; color:#241d18; background:#fff; font-family:Arial,sans-serif; }
           .menu-print-header { text-align:center; border-bottom:2px solid #b85a35; padding:0 0 10mm; margin-bottom:8mm; }
-          .menu-print-header h1 { font-size:28pt; font-weight:800; margin:0; }
-          .menu-print-header p { margin:3mm 0 0; color:#68594d; font-size:10pt; }
+          .menu-print-logo { display:block; max-width:38mm; max-height:24mm; object-fit:contain; margin:0 auto 4mm; }\n          .menu-print-header h1 { font-size:28pt; font-weight:800; margin:0; }
+          .menu-print-header p { margin:3mm 0 0; color:#68594d; font-size:10pt; }\n          .menu-print-header .menu-print-contact { font-size:8pt; }
           .menu-print-category { margin:0 0 7mm; break-inside:avoid; }
           .menu-print-category h2 { color:#9d482c; font-size:17pt; border-bottom:1px solid #dfcabb; padding-bottom:2mm; margin:0 0 3mm; }
           .menu-print-category-description { margin:-1mm 0 3mm; color:#76675b; font-size:9pt; }
