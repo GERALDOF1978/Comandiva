@@ -19,11 +19,24 @@ function getAdmin(){
   if(!projectId||!clientEmail||!privateKey) throw new Error("Firebase Admin não configurado");
   return initializeApp({credential:cert({projectId,clientEmail,privateKey})});
 }
+// Cache curto por instância: reduz leituras repetidas de assinatura/restaurante/plano
+// feitas pelo painel, sem manter alterações de plano desatualizadas por muito tempo.
+const restaurantPlanCache=new Map();
 async function getRestaurantPlanModules(db,restaurantId){
-  const [sub,restaurant]=await Promise.all([db.collection("subscriptions").doc(restaurantId).get(),db.collection("restaurants").doc(restaurantId).get()]);
-  const planId=sub.data()?.planId||restaurant.data()?.planId||"trial";
-  const plan=await db.collection("plans").doc(planId).get();
-  return {planId,modules:normalizePlanModules(plan.exists?plan.data()?.modules:undefined)};
+  const now=Date.now();
+  const cached=restaurantPlanCache.get(restaurantId);
+  if(cached&&cached.expiresAt>now)return cached.promise;
+  const promise=(async()=>{
+    const [sub,restaurant]=await Promise.all([db.collection("subscriptions").doc(restaurantId).get(),db.collection("restaurants").doc(restaurantId).get()]);
+    const planId=sub.data()?.planId||restaurant.data()?.planId||"trial";
+    const plan=await db.collection("plans").doc(planId).get();
+    return {planId,modules:normalizePlanModules(plan.exists?plan.data()?.modules:undefined)};
+  })();
+  restaurantPlanCache.set(restaurantId,{expiresAt:now+60000,promise});
+  try{return await promise}catch(error){
+    if(restaurantPlanCache.get(restaurantId)?.promise===promise)restaurantPlanCache.delete(restaurantId);
+    throw error;
+  }
 }
 function slugify(v){return v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,50)}
 export default async function handler(req,res){
