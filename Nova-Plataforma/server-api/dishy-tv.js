@@ -23,7 +23,7 @@ export default async function handler(req,res){
     if(!node||typeof node!=="object")return;
     if(Array.isArray(node)){node.forEach(visit);return}
     const props=node.properties&&typeof node.properties==="object"?node.properties:node;
-    const normalizeText=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("pt-BR");
+    const normalizeText=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR");
     const blob=normalizeText(JSON.stringify(props));
     const cityKey=normalizeText(city),stateKey=normalizeText(state);
     if(blob.includes(cityKey)&&(!stateKey||blob.includes(stateKey))){
