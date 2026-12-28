@@ -1,0 +1,43 @@
+name: Publicar regras e índices do Firestore
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-firestore:
+    name: Deploy Firestore (regras e índices)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Autenticar no Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}'
+          project_id: saas-delivery-551a4
+
+      - name: Instalar Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Validar arquivos do Firestore
+        working-directory: Nova-Plataforma
+        run: |
+          test -s firebase.json
+          test -s firestore.rules
+          test -s firestore.indexes.json
+          node -e "JSON.parse(require('fs').readFileSync('firebase.json','utf8')); JSON.parse(require('fs').readFileSync('firestore.indexes.json','utf8'));"
+
+      - name: Publicar somente regras e índices
+        working-directory: Nova-Plataforma
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ env.GOOGLE_APPLICATION_CREDENTIALS }}
+        run: firebase deploy --only firestore:rules,firestore:indexes --project saas-delivery-551a4 --non-interactive
