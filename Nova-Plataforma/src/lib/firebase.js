@@ -3,7 +3,7 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getAnalytics, isSupported } from "firebase/analytics";
 
-const firebaseConfig = {
+export const firebaseConfig = {
   apiKey: "AIzaSyDRz-z-eYe1WKQxjuC60EUbrSXEeACBiGA",
   authDomain: "saas-delivery-551a4.firebaseapp.com",
   projectId: "saas-delivery-551a4",
