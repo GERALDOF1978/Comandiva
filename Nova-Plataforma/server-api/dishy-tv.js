@@ -39,35 +39,6 @@ export default async function handler(req,res){
    res.setHeader("Cache-Control","public, max-age=300, s-maxage=300");
    return res.status(200).json({alerts:found.slice(0,5),source:"INMET",updatedAt:Date.now()});
   }
-  if(req.method==="GET"&&req.query.action==="football"){
-   const leagues=[
-    {slug:"bra.1",name:"Brasileirão Série A",priority:1},
-    {slug:"bra.2",name:"Brasileirão Série B",priority:2},
-    {slug:"bra.copa_do_brazil",name:"Copa do Brasil",priority:3},
-    {slug:"conmebol.libertadores",name:"Libertadores",priority:4},
-    {slug:"conmebol.sudamericana",name:"Sul-Americana",priority:5}
-   ];
-   const dateKey=date=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(date).replace(/-/g,"");
-   const now=new Date(),from=new Date(now.getTime()-7*86400000),to=new Date(now.getTime()+14*86400000);
-   const dates=dateKey(from)+"-"+dateKey(to);
-   const results=await Promise.allSettled(leagues.map(async league=>{
-    const url="https://site.api.espn.com/apis/site/v2/sports/soccer/"+league.slug+"/scoreboard?dates="+dates+"&limit=100&lang=pt";
-    const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"DishyTV/1.0"},signal:AbortSignal.timeout(9000)});
-    if(!response.ok)throw new Error("espn_"+response.status);
-    const payload=await response.json();
-    return (Array.isArray(payload.events)?payload.events:[]).map(event=>{
-     const competition=event.competitions?.[0]||{},competitors=Array.isArray(competition.competitors)?competition.competitors:[];
-     const home=competitors.find(team=>team.homeAway==="home")||competitors[0]||{},away=competitors.find(team=>team.homeAway==="away")||competitors[1]||{};
-     const status=competition.status||event.status||{},type=status.type||{};
-     const date=event.date||competition.date||null,epoch=date?Date.parse(date):NaN;
-     return {id:String(event.id||league.slug+"-"+(date||"")),league:league.name,priority:league.priority,home:clean(home.team?.displayName||home.team?.name||"Time a definir",70),away:clean(away.team?.displayName||away.team?.name||"Time a definir",70),homeScore:home.score==null?"":String(home.score),awayScore:away.score==null?"":String(away.score),state:String(type.state||"pre"),status:clean(type.shortDetail||type.detail||"Agendado",45),date:Number.isFinite(epoch)?new Date(epoch).toISOString():null,venue:clean(competition.venue?.fullName||"",80)};
-    }).filter(match=>match.date);
-   }));
-   const matches=results.flatMap((result,index)=>result.status==="fulfilled"?result.value:[]).sort((a,b)=>a.priority-b.priority||String(a.date).localeCompare(String(b.date)));
-   const timestamp=Date.now(),live=matches.filter(x=>x.state==="in").slice(0,5),upcoming=matches.filter(x=>x.state==="pre"&&Date.parse(x.date)>=timestamp).slice(0,6),recent=matches.filter(x=>x.state==="post"&&Date.parse(x.date)<timestamp).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,4);
-   res.setHeader("Cache-Control","public, max-age=120, s-maxage=180");
-   return res.status(200).json({live,upcoming,recent,source:"ESPN",updatedAt:timestamp,available:results.some(x=>x.status==="fulfilled")});
-  }
   if(req.method==="GET"&&req.query.action==="display"){
    const slug=clean(req.query.slug,90).toLowerCase(),key=clean(req.query.key,128);
    if(!/^[a-z0-9-]{1,90}$/.test(slug)||key.length<32)return res.status(400).json({error:"invalid_display"});
