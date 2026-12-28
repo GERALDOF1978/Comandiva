@@ -141,7 +141,11 @@ service cloud.firestore {
 
       // Criação e mutações sensíveis passam por API confiável.
       match /orders/{id} {
-        allow read: if canReadOrders(restaurantId) || isPlatformAdmin();
+        allow read: if canReadOrders(restaurantId) || isPlatformAdmin() ||
+          (signedIn() && request.auth.token.dishyTv == true &&
+            request.auth.token.restaurantId == restaurantId &&
+            resource.data.status == 'READY' &&
+            resource.data.channel in ['PICKUP', 'TABLE']);
         allow create, update, delete: if false;
 
         match /payments/{paymentId} {
