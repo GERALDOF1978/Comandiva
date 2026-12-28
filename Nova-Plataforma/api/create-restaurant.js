@@ -81,6 +81,52 @@ export default async function handler(req,res){
     // Autorização comercial também no servidor para operações protegidas nesta API.
     // A permissão de funcionário/owner continua sendo conferida pelos handlers.
     const actionName=String(req.method==="GET"?req.query?.action||"":req.body?.action||"");
+    if(actionName==="resellerManagement"){
+      res.setHeader("Cache-Control","private, no-store");
+      const db=getFirestore(),master=await db.collection("platformAdmins").doc(decoded.uid).get();
+      if(master.data()?.active!==true)return res.status(403).json({error:"master_access_denied"});
+      if(req.method==="GET"){
+        const [resellerDocs,commissionDocs]=await Promise.all([db.collection("resellers").limit(500).get(),db.collection("resellerCommissions").limit(1000).get()]);
+        const iso=value=>value?.toDate?.()?.toISOString?.()||(value instanceof Date?value.toISOString():null);
+        const resellers=resellerDocs.docs.map(d=>({id:d.id,...d.data(),createdAt:iso(d.data().createdAt)}));
+        const commissions=commissionDocs.docs.map(d=>({id:d.id,...d.data(),paidAt:iso(d.data().paidAt),createdAt:iso(d.data().createdAt)})).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+        return res.status(200).json({resellers,commissions});
+      }
+      const operation=String(req.body?.operation||"");
+      if(operation==="create"){
+        const name=String(req.body?.name||"").trim().slice(0,100),email=String(req.body?.email||"").trim().toLowerCase().slice(0,254),phone=String(req.body?.phone||"").replace(/[^0-9+]/g,"").slice(0,20);
+        if(name.length<3||(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)))return res.status(400).json({error:"invalid_reseller"});
+        const resellerRef=db.collection("resellers").doc(),now=FieldValue.serverTimestamp();
+        let code="";
+        for(let attempt=0;attempt<5;attempt++){
+          const candidate="DISHY-"+randomBytes(4).toString("hex").toUpperCase(),codeRef=db.collection("resellerCodes").doc(candidate);
+          const created=await db.runTransaction(async tx=>{
+            const exists=await tx.get(codeRef);if(exists.exists)return false;
+            tx.create(codeRef,{resellerId:resellerRef.id,active:true,createdAt:now});
+            tx.create(resellerRef,{name,email,phone,code:candidate,active:true,commissionPercent:20,commissionLimit:10,createdAt:now,createdBy:decoded.uid});
+            tx.create(db.collection("platformAudit").doc(),{action:"MASTER_CREATE_RESELLER",resellerId:resellerRef.id,code:candidate,actorUid:decoded.uid,createdAt:now});
+            return true;
+          });
+          if(created){code=candidate;break;}
+        }
+        if(!code)return res.status(503).json({error:"reseller_code_generation_failed"});
+        return res.status(201).json({ok:true,reseller:{id:resellerRef.id,name,email,phone,code,active:true,commissionPercent:20,commissionLimit:10}});
+      }
+      if(operation==="setActive"){
+        const resellerId=String(req.body?.resellerId||""),active=req.body?.active;
+        if(!/^[A-Za-z0-9_-]{5,128}$/.test(resellerId)||typeof active!=="boolean")return res.status(400).json({error:"invalid_reseller"});
+        const ref=db.collection("resellers").doc(resellerId);
+        await db.runTransaction(async tx=>{
+          const snap=await tx.get(ref);if(!snap.exists)throw Error("reseller_not_found");
+          const code=String(snap.data()?.code||"");
+          tx.update(ref,{active,updatedAt:FieldValue.serverTimestamp(),updatedBy:decoded.uid});
+          if(code)tx.set(db.collection("resellerCodes").doc(code),{active,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+          tx.create(db.collection("platformAudit").doc(),{action:"MASTER_SET_RESELLER_STATUS",resellerId,active,actorUid:decoded.uid,createdAt:FieldValue.serverTimestamp()});
+        });
+        return res.status(200).json({ok:true,active});
+      }
+      return res.status(400).json({error:"invalid_reseller_operation"});
+    }
     const gatedActions={posTapSettings:"PDV",posSale:"PDV",pointTerminals:"PDV",pointSelectTerminal:"PDV",addEmployee:"Funcionários e permissões",setEmployeePermissions:"Funcionários e permissões",shifts:"Equipe em serviço",shift:"Equipe em serviço"};
     if(gatedActions[actionName]){
       const rid=String(req.method==="GET"?req.query?.restaurantId||"":req.body?.restaurantId||"");
@@ -587,6 +633,7 @@ export default async function handler(req,res){
     if(!decoded.email) return res.status(400).json({error:"email_required"});
     if(decoded.email_verified!==true)return res.status(403).json({error:"email_not_verified"});
     const {name,type,phone}=req.body||{};
+    const resellerCode=String(req.body?.resellerCode||"").trim().toUpperCase();
     if(typeof name!=="string"||name.trim().length<3||name.trim().length>100) return res.status(400).json({error:"invalid_name"});
     if(typeof type!=="string"||!["restaurant","pizzeria","snack_bar","burger_shop","marmitaria","acai_shop","ice_cream_shop","snack_cart","food_truck","pastry_shop","sweet_shop","cafe","juice_bar","bar","barbecue","skewers","bakery","other"].includes(type)) return res.status(400).json({error:"invalid_type"});
     if(typeof phone!=="string"||phone.replace(/\D/g,"").length<10||phone.replace(/\D/g,"").length>13) return res.status(400).json({error:"invalid_phone"});
@@ -594,6 +641,15 @@ export default async function handler(req,res){
     const db=getFirestore();
     const existing=await db.collection("userRestaurantAccess").doc(decoded.uid).collection("restaurants").limit(1).get();
     if(!existing.empty) return res.status(409).json({error:"account_already_linked"});
+    let referral=null;
+    if(resellerCode){
+      if(!/^DISHY-[A-F0-9]{8}$/.test(resellerCode))return res.status(400).json({error:"invalid_reseller_code"});
+      const codeSnap=await db.collection("resellerCodes").doc(resellerCode).get();
+      if(!codeSnap.exists||codeSnap.data()?.active!==true)return res.status(400).json({error:"invalid_reseller_code"});
+      const resellerSnap=await db.collection("resellers").doc(String(codeSnap.data()?.resellerId||"")).get();
+      if(!resellerSnap.exists||resellerSnap.data()?.active!==true)return res.status(400).json({error:"invalid_reseller_code"});
+      referral={resellerId:resellerSnap.id,resellerCode,resellerName:resellerSnap.data().name||""};
+    }
 
     const restaurantRef=db.collection("restaurants").doc();
     const base=slugify(name)||"estabelecimento";
@@ -603,7 +659,7 @@ export default async function handler(req,res){
 
     const now=FieldValue.serverTimestamp();
     const batch=db.batch();
-    batch.create(restaurantRef,{name:name.trim(),type,phone:phone.trim(),slug,status:"active",ownerUid:decoded.uid,planId:"trial",createdAt:now,updatedAt:now});
+    batch.create(restaurantRef,{name:name.trim(),type,phone:phone.trim(),slug,status:"active",ownerUid:decoded.uid,planId:"trial",...(referral?{resellerId:referral.resellerId,resellerCode:referral.resellerCode,resellerName:referral.resellerName}:{}),createdAt:now,updatedAt:now});
     batch.create(restaurantRef.collection("members").doc(decoded.uid),{uid:decoded.uid,email:decoded.email,name:decoded.name||"",role:"owner",active:true,createdAt:now});
     batch.create(db.collection("userRestaurantAccess").doc(decoded.uid).collection("restaurants").doc(restaurantRef.id),{restaurantId:restaurantRef.id,restaurantName:name.trim(),role:"owner",active:true,createdAt:now});
     batch.create(db.collection("restaurantSlugs").doc(slug),{restaurantId:restaurantRef.id,active:true,createdAt:now});
