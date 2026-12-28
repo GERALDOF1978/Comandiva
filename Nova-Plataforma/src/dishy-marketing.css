@@ -22,3 +22,63 @@
 
 /* Divulgação Dishy: acabamento neutro e suave. */
 .dm-page{background:#f5f7fa!important;color:#344256!important}.dm-header{background:#fff!important;border-color:#e5eaf0!important}.dm-header-cta,.dm-cta{background:#718ba5!important;color:#fff!important}.dm-hero{background:linear-gradient(135deg,#edf2f6,#e5ebf1 55%,#f6f8fa)!important;color:#344256!important}.dm-hero h1,.dm-hero h1 em{color:#344256!important}.dm-hero-copy>p,.dm-heading p,.dm-showcase-copy p,.dm-local-banner p,.dm-final p{color:#64748b!important}.dm-eyebrow,.dm-section-kicker{color:#718ba5!important}.dm-chips span{background:#fff!important;color:#536579!important;border-color:#d5dee7!important}.dm-chips svg,.dm-strip svg,.dm-benefit-icon,.dm-local-banner svg{color:#718ba5!important}.dm-benefit{background:#fff!important;border-color:#e4eaf0!important}.dm-benefit-icon{background:#edf2f6!important}.dm-showcase,.dm-local-banner,.dm-final{background:#e9eef3!important;color:#344256!important}.dm-pay-done,.dm-mobile-cta{background:#718ba5!important;color:#fff!important}.dm-steps-section{background:#f0f3f6!important}.dm-footer{background:#f7f9fb!important;color:#64748b!important}
+
+
+/* Revisão visual da página comercial: leitura confortável, sem fundos pesados
+   e com contraste explícito para impedir títulos brancos em cartões claros. */
+.dm-page{--dm-paper:#f5f7fa;--dm-surface:#fff;--dm-text:#344256;--dm-body:#627287;background:var(--dm-paper)!important;color:var(--dm-text)!important}
+.dm-header{background:#fff!important;border-bottom:1px solid #e4eaf0!important}
+.dm-local-label{color:#65778d!important}
+.dm-hero{background:linear-gradient(145deg,#eef3f7 0%,#e7edf3 58%,#f7f9fb 100%)!important;color:#344256!important}
+.dm-hero-glow{background:radial-gradient(circle at 70% 35%,#b8c9d922 0%,transparent 48%)!important}
+.dm-hero h1,.dm-hero h1 em{color:#344256!important}
+.dm-hero h1 em{font-weight:850}
+.dm-hero-copy>p,.dm-hero-fine{color:#627287!important}
+.dm-eyebrow{color:#647f99!important;background:#fff!important;border-color:#dce5ed!important}
+.dm-dot{background:#91a8bd!important}
+.dm-chips span{background:#fff!important;color:#52677e!important;border-color:#dce5ed!important}
+.dm-chips svg{color:#718ba5!important}
+.dm-cta,.dm-header-cta,.dm-mobile-cta{background:#718ba5!important;color:#fff!important;box-shadow:0 8px 22px #526b831c!important}
+.dm-stage-shape{background:linear-gradient(145deg,#dce6ee,#c8d6e2)!important;box-shadow:0 0 90px #9fb3c32b!important}
+.dm-floating{box-shadow:0 8px 24px #34425618!important}
+.dm-strip{background:#fff!important;box-shadow:0 5px 22px #3442560a!important}
+.dm-strip span{color:#52677e!important}
+.dm-section{background:transparent}
+.dm-heading h2,.dm-showcase h2,.dm-final h2,.dm-info-card h3,.dm-payment-card h3,.dm-steps h3,.dm-local-banner h3{color:#344256!important}
+.dm-heading p,.dm-benefit p,.dm-info-card p,.dm-payment-card p,.dm-steps p{color:#627287!important}
+.dm-section-kicker{color:#718ba5!important}
+.dm-benefit{background:#fff!important;border:1px solid #e3eaf0!important;box-shadow:0 8px 24px #3442560a!important}
+.dm-benefit-icon,.dm-info-icon{background:#edf2f6!important;color:#718ba5!important}
+.dm-showcase{background:#edf2f6!important;color:#344256!important}
+.dm-showcase-copy p{color:#627287!important}
+.dm-pay-card{box-shadow:0 14px 35px #34425616!important}
+.dm-pay-done{background:#718ba5!important;color:#fff!important}
+.dm-nfc-corner{background:#dce6ee!important;color:#52677e!important}
+.dm-local-banner{background:#fff!important;border:1px solid #e3eaf0!important;color:#344256!important;box-shadow:0 8px 24px #3442560a!important}
+.dm-local-banner p{color:#627287!important}
+.dm-steps-section{background:#eef2f6!important}
+.dm-steps article{background:#fff!important;border:1px solid #e1e8ef!important;box-shadow:0 7px 22px #34425609!important}
+.dm-steps b{color:#8299ae!important}
+.dm-final{background:#e7edf3!important;color:#344256!important}
+.dm-final p,.dm-final small{color:#627287!important}
+.dm-footer{background:#fff!important;border-top:1px solid #e3eaf0!important}
+.dm-footer span,.dm-footer a:not(.dm-brand){color:#627287!important}
+.dm-info-grid,.dm-payment-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.dm-info-card,.dm-payment-card{background:#fff;border:1px solid #e3eaf0;border-radius:20px;padding:25px;box-shadow:0 8px 24px #34425609}
+.dm-info-icon{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;margin-bottom:17px}
+.dm-info-card h3,.dm-payment-card h3{font-size:19px;margin:0 0 9px}
+.dm-info-card p,.dm-payment-card p{font-size:14px;line-height:1.65;margin:0}
+.dm-payment-note{max-width:850px;margin:20px auto 0;text-align:center;color:#78899b;font-size:12px;line-height:1.6}
+.dm-reseller-panel{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,.7fr);gap:30px;align-items:center;background:#fff;border:1px solid #e3eaf0;border-radius:24px;padding:clamp(24px,4vw,44px);box-shadow:0 8px 24px #34425609}
+.dm-reseller-copy h2{font-size:clamp(28px,3.2vw,42px);line-height:1.15;letter-spacing:-1px;margin:10px 0 13px;color:#344256}
+.dm-reseller-copy p{font-size:15px;line-height:1.7;color:#627287}
+.dm-reseller-copy ul{list-style:none;padding:0;margin:20px 0;display:grid;gap:12px}
+.dm-reseller-copy li{display:flex;align-items:flex-start;gap:9px;color:#52677e;font-size:14px;line-height:1.5}
+.dm-reseller-copy li svg{color:#718ba5;flex:none;margin-top:1px}
+.dm-reseller-copy .dm-secondary-cta{color:#718ba5}
+.dm-reseller-visual{min-height:235px;border-radius:20px;background:#edf2f6;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;color:#52677e}
+.dm-reseller-big{font-size:clamp(56px,7vw,78px);line-height:1;font-weight:900;letter-spacing:-4px;color:#718ba5}
+.dm-reseller-visual strong{font-size:20px;margin:8px 0}
+.dm-reseller-visual small{max-width:220px;font-size:12px;line-height:1.5;color:#718096}
+.dm-reseller-visual svg{margin-top:16px;color:#8ca2b6}
+@media(max-width:760px){.dm-info-grid,.dm-payment-grid{grid-template-columns:1fr;gap:12px}.dm-info-card,.dm-payment-card{padding:21px}.dm-reseller-panel{grid-template-columns:1fr;gap:20px}.dm-reseller-visual{min-height:190px}.dm-hero h1{line-height:1.12}.dm-steps h3{color:#344256!important}.dm-steps p{color:#627287!important}}
