@@ -6,6 +6,7 @@ import ProductCreateWithImage from "@/components/ProductCreateWithImage";
 import { LockedFeatureCard } from "@/components/admin/LockedFeature";
 import { trpc } from "@/lib/trpc";
 import PromotionManager from "./PromotionManager";
+import MenuPrint from "./MenuPrint";
 
 // Página composta de duas áreas de permissão distintas (ver
 // shared/permissions.ts) — uma conta staff pode ter só uma delas liberada,
@@ -22,7 +23,7 @@ export default function CatalogAdmin() {
   const snapshot = trpc.admin.mySnapshot.useQuery(undefined, { enabled: canPromotions });
   const promotionsLocked = snapshot.data?.lockedFeatures.promotions;
   return <>
-    {canCatalog ? <><ProductCreateWithImage /><CategoryManager /><CatalogProductAvailability /><AddonManagerFull /></> : null}
+    {canCatalog ? <><MenuPrint /><ProductCreateWithImage /><CategoryManager /><CatalogProductAvailability /><AddonManagerFull /></> : null}
     {canPromotions ? (promotionsLocked ? <LockedFeatureCard title="Promoções e combos" requiredPlanName={promotionsLocked.requiredPlanName} featureId="promotions" /> : <PromotionManager />) : null}
   </>;
 }
