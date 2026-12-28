@@ -41,3 +41,164 @@
 @media(max-width:940px){.dishySite .dishyHero{padding-top:40px}.dishySite .dishyHeroRealPreview .dishy-mascot-home{width:200px;max-height:255px;margin-bottom:7px}.dm-stage .dm-official-mascot{max-height:340px;width:65%}}
 @media(max-width:640px){.dishySite .dishyHero{padding-top:26px;padding-bottom:35px;gap:14px}.dishySite .dishyHero h1{font-size:clamp(35px,9.5vw,44px)}.dishySite .dishyHeroRealPreview .dishy-mascot-home{width:148px;height:210px;margin-bottom:0}.dishySite .dishyHeroRealPreview>img:not(.dishy-mascot-home){max-height:210px}.dm-stage{height:auto!important;min-height:290px;transform:none!important;margin:0!important}.dm-stage .dm-official-mascot{max-height:280px;width:190px}.dm-stage .dm-mascot-caption{font-size:12px}.dar-visual.dar-mascot-box{display:flex;margin-top:10px}.dar-visual.dar-mascot-box img{width:90px;height:128px}.dar-visual.dar-mascot-box span{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.dishy-mascot-home,.dm-official-mascot{animation:none!important}}
+
+
+/* Tema claro global Dishy: remove fundos azul-escuros de todas as telas do sistema.
+   Mantém laranja nas ações e preserva cores semânticas de status/pagamento. */
+:root{
+  --dishy-royal:#718397;
+  --dishy-royal-dark:#536579;
+  --dishy-cream:#f5f7f9;
+}
+html,body{background:#f5f6f8;color:#344256}
+.app{background:#f5f6f8;color:#344256}
+.app>aside,.app>aside.open{
+  background:#eef1f4!important;color:#344256!important;
+  border-right:1px solid #e1e6eb;
+}
+.app>aside .brand,.app>aside .brand div{color:#344256}
+.app>aside .brand small,.app>aside .restaurant small,
+.app>aside .account small{color:#718096}
+.app>aside .restaurant{background:#fff!important;color:#344256;border:1px solid #e3e8ed}
+.app>aside .navGroup>small{color:#8391a1}
+.app>aside .navGroup button{color:#526174}
+.app>aside .navGroup button.active,.app>aside .navGroup button:hover{
+  background:#fff!important;color:#344256!important;box-shadow:0 1px 4px #34425612
+}
+.app>aside .account{border-color:#dce2e8}
+.app>aside .account button{color:#526174}
+.app main{background:#f5f6f8;color:#344256}
+.app .hero{
+  background:linear-gradient(120deg,#eef2f5,#e5eaef)!important;
+  color:#344256!important;border:1px solid #e0e6ec
+}
+.app .hero h2,.app .hero p{color:#344256!important}
+.app .hero p{opacity:.82}
+.app .hero small{color:#d96816!important}
+.app .panel,.app .card,.app .sideCard,.app .settingsForm,
+.app .menuTop,.app .catalogList,.app .ordersPage .orderCard{
+  background:#fff;color:#344256
+}
+.app .mobileMenu{background:#fff;color:#526174}
+.loginPage,.driverAccessScreen,.driverLogin,.driverVerification{
+  background:#f1f3f5!important;color:#344256!important
+}
+.loginBrand{color:#344256!important}
+.loginBox,.onboardCard{background:#fff;color:#344256}
+.publicMenu{background:#f5f6f8!important;color:#344256!important}
+.publicMenu .publicHero{
+  background:linear-gradient(120deg,#edf1f4,#e4e9ee)!important;
+  color:#344256!important
+}
+.publicMenu .publicHero h1,.publicMenu .publicHero p,
+.publicMenu .publicHero span{color:#344256!important}
+.driverPortal{background:#f5f6f8!important;color:#344256!important}
+.driverPortal>header{
+  background:#eef1f4!important;color:#344256!important;
+  border-bottom:1px solid #e0e6eb
+}
+.driverPortal>header button{color:#526174!important}
+.driverPortal .dispatchFoot,.driverPortal .driverMaps,
+.driverPortal .driverEarnings>div{background:#fff!important;color:#344256!important}
+.driverPortal .driverMaps:hover{background:#f5f7f9!important}
+.posPageLive .posIntro{
+  background:linear-gradient(120deg,#edf1f4,#e5eaef)!important;
+  color:#344256!important;border:1px solid #e0e6eb
+}
+.posPageLive .posIntro h1,.posPageLive .posIntro h2,
+.posPageLive .posIntro p{color:#344256!important}
+.dispatchCard,.dispatchDrivers,.dispatchRoadmap,.dispatchNotice,
+.kdsCard,.dispatchFilters,.driverMaps,.driverEarnings>div,
+.masterAssignPanel,.restaurantSwitcher:has(label){
+  background:#fff!important;color:#344256!important;
+  border:1px solid #e3e8ed
+}
+.dispatchFilters button,.driverTabs button,.driverTabs button.active{
+  color:#526174
+}
+.masterAssignPanel input,.masterAssignPanel select,
+.masterPlanEditorGrid input,.masterAssignPanel textarea{
+  background:#fff!important;color:#344256!important
+}
+.dishySite{
+  background:#f5f7f9!important;color:#344256!important
+}
+.dishySite .dishyTop{background:#fff!important;border-color:#e3e8ed!important}
+.dishySite .dishyHero{
+  background:linear-gradient(135deg,#eef2f5,#e5ebf0 58%,#f7f8fa)!important;
+  color:#344256!important
+}
+.dishySite .dishyHero h1,.dishySite .dishyHero h2,
+.dishySite .dishyHero h3,.dishySite .dishyHeroText>p,
+.dishySite .dishyHeroText small{color:#344256!important}
+.dishySite .dishyHeroText>p{opacity:.82}
+.dishySite .dishyHeroBenefits span{
+  background:#fff!important;color:#526579!important;border:1px solid #dfe6ec!important
+}
+.dishySite .dishyHeroRealPreview{
+  background:linear-gradient(145deg,#eef2f5,#e4e9ee)!important;
+  border-color:#dfe6ec!important;box-shadow:0 18px 42px #34425612!important
+}
+.dishySite .dishyHeroRealPreviewFooter{color:#526579!important}
+.dishySite .dishyOfferStrip,.dishySite .dishyGrowthCard,
+.dishySite .dishyJourney,.dishySite .dishySteps,
+.dishySite .dishyFaqList details,.dishySite .dishyFinal,
+.dishySite .dishyMaintenance{
+  background:#eef2f5!important;color:#344256!important;
+  border:1px solid #e1e7ec!important
+}
+.dishySite .dishyJourneySteps>div{
+  background:#fff!important;color:#344256!important;border:1px solid #e1e7ec!important
+}
+.dishySite .dishyGrowthCard h2,.dishySite .dishyGrowthCard h3,
+.dishySite .dishyJourney h2,.dishySite .dishyJourney h3,
+.dishySite .dishySteps h2,.dishySite .dishySteps h3,
+.dishySite .dishyFaqList details summary,
+.dishySite .dishyFinal h2,.dishySite .dishyFinal p,
+.dishySite .dishyOfferStrip h2,.dishySite .dishyOfferStrip p{
+  color:#344256!important
+}
+.dishySite .dishyGrowthCard p,.dishySite .dishyJourney p,
+.dishySite .dishySteps p,.dishySite .dishyFaqList details p,
+.dishySite .dishyFinal small{color:#64748b!important}
+.dishySite .dishyOriginSpotlight{
+  background:#eef2f5!important;color:#344256!important;border:1px solid #e1e7ec
+}
+.dishySite .dishyOriginSpotlight h2,.dishySite .dishyOriginSpotlight p{color:#344256!important}
+.dishySite .dishyNewFeature{
+  background:#fff!important;color:#344256!important;border:1px solid #e1e7ec!important
+}
+.dishySite .dishyNewFeature h3,.dishySite .dishyNewFeature p{color:#344256!important}
+.dishySite .dishyPlan,.dishySite .dishyPlan.featured{
+  background:#fff!important;color:#344256!important;border:1px solid #e1e7ec!important
+}
+.dishySite .dishyPlan h2,.dishySite .dishyPlan h3,
+.dishySite .dishyPlan p,.dishySite .dishyPlan li{color:#344256!important}
+.dishySite .dishyFooter,.dishySite footer{
+  background:#fff!important;color:#64748b!important;border-top:1px solid #e3e8ed
+}
+.dm-page{background:#f5f7f9!important;color:#344256!important}
+.dm-header{background:#fff!important;border-color:#e3e8ed!important}
+.dm-hero,.dm-showcase,.dm-local-banner,.dm-final{
+  background:linear-gradient(135deg,#eef2f5,#e5ebf0)!important;
+  color:#344256!important
+}
+.dm-hero h1,.dm-hero h1 em,.dm-showcase h2,.dm-local-banner h3,
+.dm-final h2,.dm-hero-copy>p,.dm-showcase-copy p,
+.dm-local-banner p,.dm-final p,.dm-final small{color:#344256!important}
+.dm-strip,.dm-footer{background:#fff!important;color:#526579!important}
+.dm-strip span,.dm-footer span,.dm-footer a:not(.dm-brand){color:#526579!important}
+.dm-benefit,.dm-steps article,.dm-info-card,.dm-payment-card,
+.dm-reseller-panel{background:#fff!important;color:#344256!important}
+.dm-benefit h3,.dm-info-card h3,.dm-payment-card h3,
+.dm-steps h3,.dm-reseller-copy h2{color:#344256!important}
+.dm-benefit p,.dm-info-card p,.dm-payment-card p,
+.dm-steps p,.dm-reseller-copy p,.dm-reseller-copy li{color:#64748b!important}
+.dm-steps-section{background:#f0f3f6!important}
+.dar-page{background:#f3f5f7!important;color:#344256!important}
+.dar-page h1,.dar-page h2,.dar-page h3,.dar-page p,
+.dar-page .dar-visual.dar-mascot-box span{color:#344256!important}
+.dar-card{background:#fff!important;color:#344256!important}
+@media(max-width:900px){
+  .app>aside,.app>aside.open{background:#eef1f4!important}
+}
