@@ -93,29 +93,19 @@ export default function DishyTVDisplay({slug,keyValue}){
    if(!city){setWeatherStatus("missing");setAlertStatus("missing");return}
    setWeatherStatus("loading");setAlertStatus("loading");
    const alertTask=(async()=>{try{
-    const a=await fetch("/api/create-restaurant?action=weatherAlerts&city="+encodeURIComponent(city)+"&state="+encodeURIComponent(state),{cache:"no-store"});
+    const a=await fetch("/api/create-restaurant?action=weatherAlerts&city="+encodeURIComponent(city)+"&state="+encodeURIComponent(state));
     if(!a.ok)throw new Error("alerts_unavailable");
     const ad=await a.json();if(live){setAlerts(Array.isArray(ad.alerts)?ad.alerts:[]);setAlertStatus("loaded")}
    }catch{if(live){setAlerts([]);setAlertStatus("error")}}})();
    try{
-    let latitude=Number(data.latitude),longitude=Number(data.longitude);
-    if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||!latitude||!longitude){
-     const g=await fetch("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(city)+"&count=10&language=pt&format=json");
-     if(!g.ok)throw new Error("geocoding_error");
-     const gd=await g.json(),places=gd.results||[];
-     const stateKey=state.toLocaleLowerCase("pt-BR");
-     const place=places.find(p=>String(p.country_code||"").toUpperCase()==="BR"&&(!stateKey||String(p.admin1||"").toLocaleLowerCase("pt-BR").includes(stateKey)||String(p.admin1||"").toLocaleLowerCase("pt-BR").includes("são paulo")))||places.find(p=>String(p.country_code||"").toUpperCase()==="BR")||places[0];
-     if(!place)throw new Error("city_not_found");
-     latitude=place.latitude;longitude=place.longitude;
-    }
-    const url="https://api.open-meteo.com/v1/forecast?latitude="+latitude+"&longitude="+longitude+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FSao_Paulo&forecast_days=3";
-    const r=await fetch(url);if(!r.ok)throw new Error("forecast_error");const d=await r.json();
+    const forecastUrl="/api/create-restaurant?action=weatherForecast&city="+encodeURIComponent(city)+"&state="+encodeURIComponent(state)+"&latitude="+encodeURIComponent(data.latitude??"")+"&longitude="+encodeURIComponent(data.longitude??"");
+    const r=await fetch(forecastUrl);if(!r.ok)throw new Error("forecast_error");const d=await r.json();
     if(!d.current)throw new Error("forecast_empty");
     if(live){setWeather({temperature:Math.round(d.current.temperature_2m),feels:Math.round(d.current.apparent_temperature),humidity:d.current.relative_humidity_2m,wind:Math.round(d.current.wind_speed_10m),rain:d.current.precipitation,condition:weatherLabel(d.current.weather_code),days:(d.daily?.time||[]).map((day,i)=>({day:new Date(day+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"short"}),max:Math.round(d.daily.temperature_2m_max[i]),min:Math.round(d.daily.temperature_2m_min[i]),rain:d.daily.precipitation_probability_max?.[i]??0,condition:weatherLabel(d.daily.weather_code[i])}))});setWeatherStatus("loaded")}
    }catch{if(live){setWeather(null);setWeatherStatus("error")}}
    await alertTask;
   };
-  load();const timer=setInterval(load,10*60*1000);return()=>{live=false;clearInterval(timer)};
+  load();const timer=setInterval(load,15*60*1000);return()=>{live=false;clearInterval(timer)};
  },[data?.city,data?.state,data?.latitude,data?.longitude,data?.showWeather]);
  useEffect(()=>{if(!slides.length)return;const ms=Math.max(6,Number(data?.offerDuration)||10)*1000;const timer=setTimeout(()=>setIndex(v=>(v+1)%slides.length),ms);return()=>clearTimeout(timer)},[slides.length,index,data?.offerDuration]);
  useEffect(()=>{if(data?.showFootball===false)return;const timer=setInterval(()=>setFootballDay(day=>footballDays[(footballDays.indexOf(day)+1)%footballDays.length]),30000);return()=>clearInterval(timer)},[data?.showFootball]);
