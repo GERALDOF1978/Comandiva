@@ -29,6 +29,11 @@ function slugify(v){return v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toL
 export default async function handler(req,res){
   if(req.method!=="POST"&&req.method!=="GET") return res.status(405).json({error:"method_not_allowed"});
   try{
+    const dishyTVAction=String(req.method==="GET"?req.query?.action||"":req.body?.action||"");
+    if(dishyTVAction==="display"||dishyTVAction==="setDishyTVEnabled"){
+      const {default:handleDishyTV}=await import("../server-api/dishy-tv.js");
+      return handleDishyTV(req,res);
+    }
     // Leads AI integra o Master existente sem consumir uma função serverless extra
     // na Vercel Hobby. A autorização Master é revalidada dentro do handler.
     const leadsAction=String(req.method==="GET"?req.query?.action||"":req.body?.action||"");
