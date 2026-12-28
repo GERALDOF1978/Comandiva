@@ -13,6 +13,30 @@ export default async function handler(req,res){
  if(req.method!=="GET"&&req.method!=="POST")return res.status(405).json({error:"method_not_allowed"});
  try{
   init();const db=getFirestore();
+  if(req.method==="GET"&&req.query.action==="weatherAlerts"){
+   const city=clean(req.query.city,80).toLocaleLowerCase("pt-BR"),state=clean(req.query.state,2).toUpperCase();
+   if(!city||!state)return res.status(400).json({error:"invalid_location"});
+   const upstream=await fetch("https://apiprevmet3.inmet.gov.br/avisos/ativos",{headers:{"User-Agent":"DishyTV/1.0 (+https://dishy.com.br)","Accept":"application/json"},signal:AbortSignal.timeout(9000)});
+   if(!upstream.ok)throw new Error("inmet_unavailable");
+   const payload=await upstream.json(),found=[],seen=new Set();
+   const visit=(node)=>{
+    if(!node||typeof node!=="object")return;
+    if(Array.isArray(node)){node.forEach(visit);return}
+    const props=node.properties&&typeof node.properties==="object"?node.properties:node;
+    const blob=JSON.stringify(props).toLocaleLowerCase("pt-BR");
+    if(blob.includes(city)&&((blob.includes(state.toLocaleLowerCase("pt-BR")))||!/[A-Z]{2}/.test(state))){
+     const title=clean(props.titulo||props.title||props.evento||props.event||props.fenomeno||props.aviso||props.name||"Aviso meteorológico",120);
+     const description=clean(props.descricao||props.description||props.instrucoes||props.instruction||props.headline||"",260);
+     const severity=clean(props.severidade||props.severity||props.nivel||props.color||"Amarelo",30);
+     const key=title+"|"+description;
+     if(!seen.has(key)){seen.add(key);found.push({title,description,severity})}
+    }
+    for(const [k,v] of Object.entries(node)){if(k!=="properties"&&v&&typeof v==="object")visit(v)}
+   };
+   visit(payload?.hoje||payload);
+   res.setHeader("Cache-Control","public, max-age=300, s-maxage=300");
+   return res.status(200).json({alerts:found.slice(0,5),source:"INMET",updatedAt:Date.now()});
+  }
   if(req.method==="GET"&&req.query.action==="display"){
    const slug=clean(req.query.slug,90).toLowerCase(),key=clean(req.query.key,128);
    if(!/^[a-z0-9-]{1,90}$/.test(slug)||key.length<32)return res.status(400).json({error:"invalid_display"});
