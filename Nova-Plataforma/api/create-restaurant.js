@@ -738,7 +738,7 @@ export default async function handler(req,res){
       const codeSnap=await db.collection("resellerCodes").doc(resellerCode).get();
       if(!codeSnap.exists||codeSnap.data()?.active!==true)return res.status(400).json({error:"invalid_reseller_code"});
       const resellerSnap=await db.collection("resellers").doc(String(codeSnap.data()?.resellerId||"")).get();
-      if(!resellerSnap.exists||resellerSnap.data()?.active!==true)return res.status(400).json({error:"invalid_reseller_code"});
+      if(!resellerSnap.exists||resellerSnap.data()?.active!==true||!resellerSnap.data()?.ownerUid||!resellerSnap.data()?.restaurantId)return res.status(400).json({error:"invalid_reseller_code"});
       referral={resellerId:resellerSnap.id,resellerCode,resellerName:resellerSnap.data().name||""};
     }
 
