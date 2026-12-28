@@ -79,12 +79,13 @@ export async function confirmBillingPayment(db,{orderNsu,slug,transactionNsu}){
  if(!response.ok)return {ok:false,code:"payment_check_http_"+response.status};
  const verification=await response.json().catch(()=>({}));
  if(!checkoutPaymentApproved(verification,snap.data().priceCents)|| (snap.data().paymentMethod&&verification.capture_method!==snap.data().paymentMethod))return {ok:false,code:"payment_not_verified"};
- const invoice=snap.data(),subRef=db.collection("subscriptions").doc(invoice.restaurantId),contractRef=db.collection("subscriptionContracts").doc(invoice.contractId);
- const notificationId=invoiceId+"_paid";let newlyPaid=false,review=false;
+ const invoice=snap.data(),subRef=db.collection("subscriptions").doc(invoice.restaurantId),contractRef=db.collection("subscriptionContracts").doc(invoice.contractId),restaurantRef=db.collection("restaurants").doc(invoice.restaurantId),commissionRef=db.collection("resellerCommissions").doc(invoiceId);
+ const notificationId=invoiceId+"_paid",paymentConfirmedAtMs=Date.now();let newlyPaid=false,review=false;
  await db.runTransaction(async tx=>{
-  const [fresh,sub,contract]=await Promise.all([tx.get(invoiceRef),tx.get(subRef),tx.get(contractRef)]);
+  const [fresh,sub,contract,restaurant,existingCommission]=await Promise.all([tx.get(invoiceRef),tx.get(subRef),tx.get(contractRef),tx.get(restaurantRef),tx.get(commissionRef)]);
   if(!fresh.exists||fresh.data().orderNsu!==orderNsu||!["pending","creating"].includes(fresh.data().status)||!contract.exists||contract.data().restaurantId!==invoice.restaurantId||contract.data().planId!==invoice.planId)return;
   const current=sub.data()||{},paidMs=current.paidUntil?.toMillis?.(),previousPlan=current.planId||"trial";
+  const resellerId=String(restaurant.data()?.resellerId||""),resellerPaidInstallments=Math.max(0,Number(current.resellerPaidInstallments)||0),paidOnTime=Number.isFinite(Number(invoice.dueAtMs))&&paymentConfirmedAtMs<=Number(invoice.dueAtMs),nextCommissionInstallment=resellerPaidInstallments+1,createCommission=!!resellerId&&paidOnTime&&resellerPaidInstallments<10&&!existingCommission.exists;
   const switchedPlan=previousPlan!=="trial"&&previousPlan!==invoice.planId;
   const mismatchedCycle=invoice.billingAnchor!=="initial"&&invoice.billingAnchor!=="r"+String(paidMs||"");
   if(switchedPlan||mismatchedCycle){
@@ -95,7 +96,8 @@ export async function confirmBillingPayment(db,{orderNsu,slug,transactionNsu}){
   const periodStartMs=currentPlanPeriodStart(current),periodEndMs=addCalendarMonth(periodStartMs);
   const method=verification.capture_method==="pix"?"PIX":"CARD_ONLINE";
   tx.update(invoiceRef,{status:"paid",verifiedPaymentMethod:method,transactionNsu,invoiceSlug:slug,paidAt:FieldValue.serverTimestamp(),periodStartAt:new Date(periodStartMs),periodEndAt:new Date(periodEndMs)});
-  tx.set(subRef,{planId:invoice.planId,status:"active",billingMode:"manual_checkout",paidUntil:new Date(periodEndMs),currentContractId:invoice.contractId,lastInvoiceId:invoiceId,lastPaymentProvider:"infinitepay",lastPaymentMethod:method,lastPaidAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()},{merge:true});
+  tx.set(subRef,{planId:invoice.planId,status:"active",billingMode:"manual_checkout",paidUntil:new Date(periodEndMs),currentContractId:invoice.contractId,lastInvoiceId:invoiceId,lastPaymentProvider:"infinitepay",lastPaymentMethod:method,lastPaidAt:FieldValue.serverTimestamp(),...(createCommission?{resellerPaidInstallments:nextCommissionInstallment}:{}),updatedAt:FieldValue.serverTimestamp()},{merge:true});
+  if(createCommission)tx.create(commissionRef,{invoiceId,restaurantId:invoice.restaurantId,restaurantName:restaurant.data()?.name||"",resellerId,resellerCode:restaurant.data()?.resellerCode||"",installmentNumber:nextCommissionInstallment,paidPriceCents:invoice.priceCents,commissionPercent:20,commissionCents:Math.round(invoice.priceCents*0.2),currency:"BRL",onTime:true,status:"pending",paidAt:FieldValue.serverTimestamp(),createdAt:FieldValue.serverTimestamp()});
   const client=contract.data().customer||{};
   tx.create(db.collection("billingDeliveryOutbox").doc(notificationId),{eventId:notificationId,eventType:"SUBSCRIPTION_PAYMENT_CONFIRMED",restaurantId:invoice.restaurantId,contractId:invoice.contractId,invoiceId,planName:invoice.planName,priceCents:invoice.priceCents,toEmail:client.email||"",toWhatsApp:client.whatsapp||"",periodEndAt:new Date(periodEndMs),status:"queued",createdAt:FieldValue.serverTimestamp()});
   newlyPaid=true;
