@@ -95,7 +95,7 @@ export default async function handler(req,res){
       const operation=String(req.body?.operation||"");
       if(operation==="create"){
         const name=String(req.body?.name||"").trim().slice(0,100),email=String(req.body?.email||"").trim().toLowerCase().slice(0,254),phone=String(req.body?.phone||"").replace(/[^0-9+]/g,"").slice(0,20);
-        if(name.length<3||(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)))return res.status(400).json({error:"invalid_reseller"});
+        if(name.length<3||(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))return res.status(400).json({error:"invalid_reseller"});
         const resellerRef=db.collection("resellers").doc(),now=FieldValue.serverTimestamp();
         let code="";
         for(let attempt=0;attempt<5;attempt++){
@@ -124,6 +124,19 @@ export default async function handler(req,res){
           tx.create(db.collection("platformAudit").doc(),{action:"MASTER_SET_RESELLER_STATUS",resellerId,active,actorUid:decoded.uid,createdAt:FieldValue.serverTimestamp()});
         });
         return res.status(200).json({ok:true,active});
+      }
+      if(operation==="markCommissionPaid"){
+        const commissionId=String(req.body?.commissionId||"");
+        if(!/^[A-Za-z0-9_-]{5,128}$/.test(commissionId))return res.status(400).json({error:"invalid_commission"});
+        const ref=db.collection("resellerCommissions").doc(commissionId);
+        await db.runTransaction(async tx=>{
+          const snap=await tx.get(ref);
+          if(!snap.exists)throw Error("commission_not_found");
+          if(snap.data()?.status!=="pending")throw Error("commission_not_pending");
+          tx.update(ref,{status:"paid",paidOutAt:FieldValue.serverTimestamp(),paidOutBy:decoded.uid});
+          tx.create(db.collection("platformAudit").doc(),{action:"MASTER_MARK_RESELLER_COMMISSION_PAID",commissionId,actorUid:decoded.uid,createdAt:FieldValue.serverTimestamp()});
+        });
+        return res.status(200).json({ok:true});
       }
       return res.status(400).json({error:"invalid_reseller_operation"});
     }
