@@ -40,14 +40,11 @@ export function checkoutPaymentApproved(response,expectedCents){
   ["pix","credit_card"].includes(response.capture_method);
 }
 export function currentPlanPeriodStart(subscription,nowMs=Date.now()){
- const paid=toMillis(subscription?.paidUntil),trial=subscription?.status==="trial"?toMillis(subscription.trialEndsAt):NaN;
+ const paid=toMillis(subscription?.paidUntil);
  if(Number.isFinite(paid)&&paid>nowMs)return paid;
- if(Number.isFinite(trial)&&trial>nowMs)return trial;
  return nowMs;
 }
 export function billableNow(subscription,nowMs=Date.now()){
  const paid=toMillis(subscription?.paidUntil);
- const trial=subscription?.status==="trial"?toMillis(subscription.trialEndsAt):NaN;
- const anchor=Number.isFinite(paid)&&paid>nowMs?paid:Number.isFinite(trial)&&trial>nowMs?trial:NaN;
- return !Number.isFinite(anchor)||anchor-nowMs<=7*86400000;
+ return !Number.isFinite(paid)||paid-nowMs<=7*86400000;
 }
