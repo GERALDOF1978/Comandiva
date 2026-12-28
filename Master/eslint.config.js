@@ -8,4 +8,9 @@ export default [
     ignores: ["dist/**", "node_modules/**", "drizzle/**", "**/*.d.ts"],
   },
   ...tsPlugin.configs["flat/recommended"],
+  {
+    rules: {
+      "@typescript-eslint/no-unused-vars": ["error", { ignoreRestSiblings: true }],
+    },
+  },
 ];
