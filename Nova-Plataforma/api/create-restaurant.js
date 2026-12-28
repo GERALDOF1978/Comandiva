@@ -43,7 +43,7 @@ export default async function handler(req,res){
   if(req.method!=="POST"&&req.method!=="GET") return res.status(405).json({error:"method_not_allowed"});
   try{
     const dishyTVAction=String(req.method==="GET"?req.query?.action||"":req.body?.action||"");
-    if(dishyTVAction==="display"||dishyTVAction==="orders"||dishyTVAction==="setDishyTVEnabled"||dishyTVAction==="weatherAlerts"){
+    if(dishyTVAction==="display"||dishyTVAction==="orders"||dishyTVAction==="ordersToken"||dishyTVAction==="setDishyTVEnabled"||dishyTVAction==="weatherAlerts"){
       const {default:handleDishyTV}=await import("../server-api/dishy-tv.js");
       return handleDishyTV(req,res);
     }
