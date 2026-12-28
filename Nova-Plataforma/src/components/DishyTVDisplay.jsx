@@ -53,7 +53,7 @@ export default function DishyTVDisplay({slug,keyValue}){
   load();const timer=setInterval(load,10*60*1000);return()=>{live=false;clearInterval(timer)};
  },[data?.city,data?.state,data?.latitude,data?.longitude,data?.showWeather]);
  useEffect(()=>{if(!slides.length)return;const ms=Math.max(6,Number(data?.offerDuration)||10)*1000;const timer=setTimeout(()=>setIndex(v=>(v+1)%slides.length),ms);return()=>clearTimeout(timer)},[slides.length,index,data?.offerDuration]);
- useEffect(()=>{const timer=setInterval(()=>setFootballDay(day=>footballDays[(footballDays.indexOf(day)+1)%footballDays.length]),30000);return()=>clearInterval(timer)},[]);
+ useEffect(()=>{if(data?.showFootball===false)return;const timer=setInterval(()=>setFootballDay(day=>footballDays[(footballDays.indexOf(day)+1)%footballDays.length]),30000);return()=>clearInterval(timer)},[data?.showFootball]);
  useEffect(()=>{const change=()=>setFullscreen(Boolean(document.fullscreenElement));document.addEventListener("fullscreenchange",change);return()=>document.removeEventListener("fullscreenchange",change)},[]);
  const toggleFullscreen=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}};
  if(error)return <div className="dishyTvDisplayError"><b>Dishy TV</b><p>{error}</p></div>;
@@ -70,7 +70,7 @@ export default function DishyTVDisplay({slug,keyValue}){
   <main className="dishyTvDisplayMain">
    <section className="dishyTvDisplayShowcase">{active?(<><small>{active.kind==="offer"?"OFERTA ESPECIAL":"DESTAQUE DO CARDÁPIO"}</small>{active.imageUrl&&<img className="dishyTvDisplayHeroImage" src={active.imageUrl} alt=""/>}<h1>{active.title}</h1>{active.description&&<p>{active.description}</p>}{active.priceCents>0&&<strong className="dishyTvDisplayPrice">{(active.priceCents/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong>}</>):<><small>SEJA BEM-VINDO</small><h1>Confira nosso cardápio</h1></>}</section>
    <div className="dishyTvDisplaySide">
-    <section className="dishyTvFootballPanel"><div className="dishyTvFootballHeading"><small>JOGOS E RESULTADOS</small><span>{footballDay==="ontem"?"ONTEM":footballDay==="hoje"?"HOJE":"AMANHÃ"} · troca automática</span></div><iframe key={footballDay} className="dishyTvFootballFrame" src={footballUrl} title="Jogos e resultados de futebol" loading="eager" referrerPolicy="strict-origin-when-cross-origin"/><div className="dishyTvFootballSource">Fonte: <a href="https://jogosfutebol.com.br/" target="_blank" rel="noopener noreferrer">Jogos Futebol</a></div></section>
+    {data.showFootball!==false&&<section className="dishyTvFootballPanel"><div className="dishyTvFootballHeading"><small>JOGOS E RESULTADOS</small><span>{footballDay==="ontem"?"ONTEM":footballDay==="hoje"?"HOJE":"AMANHÃ"} · troca automática</span></div><iframe key={footballDay} className="dishyTvFootballFrame" src={footballUrl} title="Jogos e resultados de futebol" loading="eager" referrerPolicy="strict-origin-when-cross-origin"/><div className="dishyTvFootballSource">Fonte: <a href="https://jogosfutebol.com.br/" target="_blank" rel="noopener noreferrer">Jogos Futebol</a></div></section>}
     <aside className="dishyTvDisplayCalls"><div className="dishyTvDisplayCallTitle">PEDIDOS PRONTOS</div>{ready.length?ready.map(o=><article key={o.id}><strong>#{o.number}</strong><b>{o.customerName}</b><span>{o.channel==="TABLE"?(o.table||"MESA/COMANDA"):"RETIRADA"}</span></article>):<p>Nenhum pedido aguardando.</p>}</aside>
    </div>
   </main>
