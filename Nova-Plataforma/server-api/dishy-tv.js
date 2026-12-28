@@ -15,7 +15,7 @@ export default async function handler(req,res){
   init();const db=getFirestore();
   if(req.method==="GET"&&req.query.action==="weatherAlerts"){
    const city=clean(req.query.city,80).toLocaleLowerCase("pt-BR"),state=clean(req.query.state,2).toUpperCase();
-   if(!city||!state)return res.status(400).json({error:"invalid_location"});
+   if(!city)return res.status(400).json({error:"invalid_location"});
    const upstream=await fetch("https://apiprevmet3.inmet.gov.br/avisos/ativos",{headers:{"User-Agent":"DishyTV/1.0 (+https://dishy.com.br)","Accept":"application/json"},signal:AbortSignal.timeout(9000)});
    if(!upstream.ok)throw new Error("inmet_unavailable");
    const payload=await upstream.json(),found=[],seen=new Set();
@@ -23,8 +23,10 @@ export default async function handler(req,res){
     if(!node||typeof node!=="object")return;
     if(Array.isArray(node)){node.forEach(visit);return}
     const props=node.properties&&typeof node.properties==="object"?node.properties:node;
-    const blob=JSON.stringify(props).toLocaleLowerCase("pt-BR");
-    if(blob.includes(city)&&((blob.includes(state.toLocaleLowerCase("pt-BR")))||!/[A-Z]{2}/.test(state))){
+    const normalizeText=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("pt-BR");
+    const blob=normalizeText(JSON.stringify(props));
+    const cityKey=normalizeText(city),stateKey=normalizeText(state);
+    if(blob.includes(cityKey)&&(!stateKey||blob.includes(stateKey))){
      const title=clean(props.titulo||props.title||props.evento||props.event||props.fenomeno||props.aviso||props.name||"Aviso meteorológico",120);
      const description=clean(props.descricao||props.description||props.instrucoes||props.instruction||props.headline||"",260);
      const severity=clean(props.severidade||props.severity||props.nivel||props.color||"Amarelo",30);
@@ -58,7 +60,7 @@ export default async function handler(req,res){
    const promotions=promotionsSnap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active===true).map(x=>({id:x.id,title:clean(x.title||x.name,100),description:clean(x.description,180),imageUrl:clean(x.imageUrl,500)})).slice(0,40);
    const orders=config.callReady===false?[]:ordersSnap.docs.map(d=>({id:d.id,...d.data()})).filter(o=>o.status==="READY"&&["PICKUP","TABLE"].includes(o.channel)).map(o=>({id:o.id,number:clean(o.number,30),customerName:clean(o.customerSnapshot?.name||"Cliente",60),channel:o.channel,table:clean(o.table,40),readyAt:o.statusTimestamps?.READY?.toDate?.()?.toISOString?.()||null}));
    res.setHeader("Cache-Control","no-store");
-   return res.status(200).json({restaurantId:rid,name:clean(pub.name||store.data()?.name||"Dishy",80),city:clean(pub.city,80),state:clean(pub.state,2),logoUrl:clean(pub.logoUrl,500),brandPrimary:/^#[0-9a-f]{6}$/i.test(pub.brandPrimary||"")?pub.brandPrimary:"#f97316",orientation:config.orientation==="portrait"?"portrait":"landscape",showOffers:config.showOffers!==false,showMenu:config.showMenu!==false,showWeather:config.showWeather!==false,showFootball:config.showFootball!==false,gcText:clean(config.gcText,160),menuSpeed:Number(config.menuSpeed)||30,offerDuration:Number(config.offerDuration)||10,categories,products,promotions,orders,updatedAt:Date.now()});
+   return res.status(200).json({restaurantId:rid,name:clean(pub.name||store.data()?.name||"Dishy",80),city:clean(pub.city,80),state:clean(pub.state,2),latitude:Number.isFinite(Number(pub.latitude))?Number(pub.latitude):null,longitude:Number.isFinite(Number(pub.longitude))?Number(pub.longitude):null,logoUrl:clean(pub.logoUrl,500),brandPrimary:/^#[0-9a-f]{6}$/i.test(pub.brandPrimary||"")?pub.brandPrimary:"#f97316",orientation:config.orientation==="portrait"?"portrait":"landscape",showOffers:config.showOffers!==false,showMenu:config.showMenu!==false,showWeather:config.showWeather!==false,showFootball:config.showFootball!==false,gcText:clean(config.gcText,160),menuSpeed:Number(config.menuSpeed)||30,offerDuration:Number(config.offerDuration)||10,categories,products,promotions,orders,updatedAt:Date.now()});
   }
   if(req.method==="POST"&&req.body?.action==="setDishyTVEnabled"){
    const h=req.headers.authorization||"";if(!h.startsWith("Bearer "))return res.status(401).json({error:"unauthorized"});
