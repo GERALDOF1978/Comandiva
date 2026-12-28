@@ -43,7 +43,7 @@ export default async function handler(req,res){
    const rid=String(req.body.restaurantId||""),enabled=req.body.enabled===true;
    if(!/^[A-Za-z0-9_-]{5,128}$/.test(rid))return res.status(400).json({error:"invalid_restaurant"});
    const ref=db.collection("restaurants").doc(rid),snap=await ref.get();if(!snap.exists)return res.status(404).json({error:"restaurant_not_found"});
-   await ref.collection("settings").doc("dishyTV").set({enabled,updatedAt:FieldValue.serverTimestamp(),updatedBy:user.uid},{merge:true});
+   await ref.set({dishyTVEnabled:enabled,updatedAt:FieldValue.serverTimestamp()},{merge:true});\n   await ref.collection("settings").doc("dishyTV").set({enabled,updatedAt:FieldValue.serverTimestamp(),updatedBy:user.uid},{merge:true});
    await ref.collection("audit").add({action:"MASTER_SET_DISHY_TV",enabled,actorUid:user.uid,createdAt:FieldValue.serverTimestamp()});
    return res.status(200).json({ok:true,enabled});
   }
