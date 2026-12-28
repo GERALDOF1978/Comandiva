@@ -1659,9 +1659,9 @@ body:has(.checkoutBackdrop) .dishyInstallFloating,body:has(.bairroModalBackdrop)
 
 /* Etapas de apresentação e confirmação de e-mail. */
 .dishyJourneySteps{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.dishyJourneySteps>div{position:relative;min-height:150px;border-color:#52677c;box-shadow:inset 0 1px 0 #ffffff14}
-.dishyJourneySteps>div:nth-child(3n+1){background:linear-gradient(150deg,#24364a,#18293c)}
-.dishyJourneySteps>div:nth-child(3n+2){background:linear-gradient(150deg,#2b3443,#1d293b)}
+.dishyJourneySteps>div{position:relative;min-height:150px;border-color:#dfe6ec;box-shadow:0 6px 18px #34425608;background:#fff}
+.dishyJourneySteps>div:nth-child(3n+1){background:#fff}
+.dishyJourneySteps>div:nth-child(3n+2){background:#f7f8fa}
 .dishyJourneySteps b{background:#ff8c48;color:#18202a;font-weight:900}
 .onboardVerify{border:1px solid #fed7aa;box-shadow:0 22px 60px #0f172a20}
 .onboardVerify h1{color:#101828}
