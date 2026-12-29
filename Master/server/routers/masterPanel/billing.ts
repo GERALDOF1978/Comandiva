@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { getRestaurantById } from "../../db/restaurants";
-import { attachMercadoPagoPreapproval, getSubscriptionForRestaurant } from "../../db/subscriptions";
+import { attachMercadoPagoPreapproval, getSubscriptionForRestaurant, listMonthlyBillingLedgerForPanel } from "../../db/subscriptions";
 import { recordPlatformAuditLog } from "../../db/auditLog";
 import { createSubscriptionPreapproval } from "../../_core/mercadoPagoBilling";
 import { ENV } from "../../_core/env";
@@ -9,7 +9,7 @@ import { platformAdminProcedureFor, router } from "../../_core/trpc";
 import { isSafeHttpsUrl } from "../../_core/urlSafety";
 import { PLATFORM_NAME } from "../../../shared/branding";
 
-export const masterPanelBillingRouter = router({
+export const masterPanelBillingRouter = router({\n  monthlyLedger: platformAdminProcedureFor("billing")\n    .input(z.object({ year: z.number().int().min(2020).max(2100), month: z.number().int().min(1).max(12) }))\n    .query(({ input }) => listMonthlyBillingLedgerForPanel(input.year, input.month)),
   /**
    * Cria a assinatura recorrente no Mercado Pago (conta da PLATAFORMA, nunca
    * a de nenhum restaurante) e devolve o link de autorização — quem precisa
