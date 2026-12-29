@@ -6,7 +6,7 @@ import {marmitaUnitPriceCents} from "../src/lib/marmitaPricing.js";
 import {enabledPaymentMethods} from "../src/lib/paymentMethods.js";
 import {enabledServiceModes} from "../src/lib/serviceModes.js";
 import {restaurantMayReceiveOrders} from "../src/lib/subscriptionAccess.js";
-import {isAcceptingOrders} from "../src/lib/operationalStatus.js";
+import {isAcceptingOrders,orderAvailability,isValidNextOrderSlot} from "../src/lib/operationalStatus.js";
 import {createInfiniteCheckout,confirmInfinitePayment} from "./_infinitepay.js";
 import {getAuth} from "firebase-admin/auth";
 
@@ -154,7 +154,7 @@ export default async function handler(req,res){
     const restaurantId=slugDoc.data().restaurantId;
     const [restaurant,settings,deliveryConfig]=await Promise.all([db.collection("restaurants").doc(restaurantId).get(),db.collection("restaurants").doc(restaurantId).collection("settings").doc("public").get(),db.collection("restaurants").doc(restaurantId).collection("settings").doc("delivery").get()]);
     if(!restaurant.exists||restaurant.data().status!=="active"||!settings.exists||settings.data().published!==true)return res.status(403).json({error:"restaurant_unavailable"});
-    if(!isAcceptingOrders(settings.data()))return res.status(403).json({error:"restaurant_closed"});
+    const availability=orderAvailability(settings.data());const isScheduledClosed=!quoteOnly&&!availability.open&&availability.reason==="schedule"&&settings.data()?.acceptingOrders!==false;const scheduledFor=clean(body.scheduledFor);if(!quoteOnly){if(isScheduledClosed){if(channel==="TABLE"||paymentMethod!=="PIX"||!enabledPaymentMethods(settings.data().paymentMethods).includes("PIX"))return res.status(403).json({error:"scheduled_order_pix_required"});if(!isValidNextOrderSlot(settings.data(),scheduledFor))return res.status(422).json({error:"invalid_schedule_slot"});}else if(!availability.open)return res.status(403).json({error:"restaurant_closed"});else if(scheduledFor)return res.status(422).json({error:"schedule_not_available"});}
     const entitlement=await restaurantMayReceiveOrders(db,restaurantId);
     if(!entitlement.allowed)return res.status(403).json({error:entitlement.error});
     if(!enabledServiceModes(settings.data().serviceModes).includes(channel))return res.status(403).json({error:"service_disabled"});
@@ -275,7 +275,7 @@ export default async function handler(req,res){
     if(changeForCents!==null&&(!Number.isSafeInteger(changeForCents)||changeForCents<totalCents+deliveryFeeCents||changeForCents>100000000))return res.status(400).json({error:"invalid_change_amount"});
     const number=Date.now();
     try{
-      const orderData=stripUndefined({number,channel,status:["PIX","CARD_ONLINE"].includes(paymentMethod)?"PENDING_PAYMENT":"RECEIVED",paymentStatus:"PENDING",paymentMethod,changeForCents,deliveryPinHash:pinHash,deliveryPinSalt:pinSalt,deliveryPinAttempts:0,subtotalCents:totalCents,deliveryFeeCents,originalDeliveryFeeCents,totalCents:totalCents+deliveryFeeCents,customerUid,customerSnapshot:{name,phone},notes:clean(body.notes).slice(0,500),deliverySnapshot:channel==="DELIVERY"?{cep:clean(body.delivery.cep),address:clean(body.delivery.address),number:clean(body.delivery.number),complement:clean(body.delivery.complement),neighborhood:clean(body.delivery.neighborhood),city:clean(body.delivery.city),state:clean(body.delivery.state),latitude:null,longitude:null,...deliveryMeta}:null,table:channel==="TABLE"?clean(body.table):null,items,source:"PUBLIC_MENU",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+      const orderData=stripUndefined({number,channel,status:["PIX","CARD_ONLINE"].includes(paymentMethod)?"PENDING_PAYMENT":"RECEIVED",paymentStatus:"PENDING",paymentMethod,...(isScheduledClosed?{scheduledFor:new Date(scheduledFor),scheduledOrder:true,scheduledChannel:channel}:{}),changeForCents,deliveryPinHash:pinHash,deliveryPinSalt:pinSalt,deliveryPinAttempts:0,subtotalCents:totalCents,deliveryFeeCents,originalDeliveryFeeCents,totalCents:totalCents+deliveryFeeCents,customerUid,customerSnapshot:{name,phone},notes:clean(body.notes).slice(0,500),deliverySnapshot:channel==="DELIVERY"?{cep:clean(body.delivery.cep),address:clean(body.delivery.address),number:clean(body.delivery.number),complement:clean(body.delivery.complement),neighborhood:clean(body.delivery.neighborhood),city:clean(body.delivery.city),state:clean(body.delivery.state),latitude:null,longitude:null,...deliveryMeta}:null,table:channel==="TABLE"?clean(body.table):null,items,source:"PUBLIC_MENU",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
       await orderRef.set(orderData);
     }catch(err){
       console.error("order-write",{name:err?.name,message:err?.message,code:err?.code,stack:err?.stack});
