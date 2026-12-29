@@ -1956,3 +1956,35 @@ body:has(.checkoutBackdrop) .dishyInstallFloating,body:has(.bairroModalBackdrop)
   .dishySite .dishyCommercialLogoImage{height:40px;max-width:145px}
   .dishySite .dishyTop{background:#151d2b!important}
 }
+
+
+/* Ajustes de identidade e responsividade solicitados — Dishy comercial */
+.dishySite .dishyTop .dishyLogo,
+.dishySite .dishyFooter .dishyLogo{display:inline-flex;align-items:center;gap:8px;flex:none;color:#fff!important;text-decoration:none;white-space:nowrap;letter-spacing:-1.2px;font-size:clamp(25px,2.2vw,30px);font-weight:900}
+.dishySite .dishyTop .dishyBrandOval,
+.dishySite .dishyFooter .dishyBrandOval{width:58px;height:38px;display:grid;place-items:center;flex:none;border-radius:999px;background:#ff8a42;padding:5px;box-shadow:0 3px 10px #0002}
+.dishySite .dishyTop .dishyBrandD,
+.dishySite .dishyFooter .dishyBrandD{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:#172235;color:#fff;font-size:21px;font-weight:950;line-height:1;letter-spacing:-1px;box-shadow:inset 0 0 0 1px #ffffff35}
+.dishySite .dishyTop .dishyBrandWord,
+.dishySite .dishyFooter .dishyBrandWord{color:#fff!important;font-weight:900;line-height:1}
+.dishySite .dishyTop .dishyLogin{color:#fff!important;background:#202c3c;border:1px solid #718096}
+.dishySite .dishyTop .dishyLogin:hover{background:#2b3a4e;border-color:#ffad78}
+.dishySite .dishyFooter .dishyLogo{padding:10px 16px;border-radius:999px;background:#172235;border:1px solid #35445a;box-shadow:0 5px 16px #17223518}
+.dishySite .dishyFooter .dishyBrandOval{width:52px;height:34px;padding:4px}
+.dishySite .dishyFooter .dishyBrandD{width:26px;height:26px;font-size:19px}
+.dishySite .dishyHeroNote{max-width:620px;align-items:flex-start;line-height:1.5;color:#5f6f80!important}
+.dishySite .dishyHeroNote svg{flex:none;margin-top:1px}
+.dishySite .dishyResellerBox aside{min-height:0}
+@media(max-width:760px){
+ .dishySite .dishyResellerBox{gap:14px;padding:20px 16px}
+ .dishySite .dishyResellerBox aside{min-height:0;padding:16px 14px;gap:2px;border-radius:15px}
+ .dishySite .dishyResellerBox aside strong{font-size:clamp(48px,14vw,58px);letter-spacing:-3px}
+ .dishySite .dishyResellerBox aside b{font-size:17px;margin:2px 0 4px}
+ .dishySite .dishyResellerBox aside small{font-size:11px;line-height:1.4;max-width:260px}
+ .dishySite .dishyResellerBox aside svg{width:27px;height:27px;margin-top:7px}
+ .dishySite .dishyTop .dishyBrandOval{width:49px;height:34px}
+ .dishySite .dishyTop .dishyBrandD{width:25px;height:25px;font-size:18px}
+ .dishySite .dishyTop .dishyLogo{font-size:25px}
+ .dishySite .dishyFooter .dishyLogo{padding:8px 12px}
+}
+@media(max-width:380px){.dishySite .dishyResellerBox{padding:17px 13px}.dishySite .dishyResellerBox aside{padding:14px 10px}}
