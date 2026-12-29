@@ -379,7 +379,7 @@ function MyPlanPage({user,membership}){
   const token=await user.getIdToken(),response=await fetch("/api/create-restaurant?restaurantId="+encodeURIComponent(rid),{headers:{Authorization:"Bearer "+token},cache:"no-store"});
   const raw=await response.text();let body={};
   try{body=raw?JSON.parse(raw):{}}catch{throw Error("O serviço de planos respondeu em formato inválido. Tente novamente em instantes.")}
-  if(!response.ok)throw Error(body.error==="unauthorized"?"Sua sessão expirou. Entre novamente.":body.error==="owner_access_denied"?"Somente o proprietário pode consultar o plano.":"Não foi possível consultar os dados do estabelecimento.");
+  if(!response.ok)throw Error(body.error==="unauthorized"?"Sua sessão expirou. Entre novamente.":body.error==="owner_access_denied"||body.error==="owner_only"?"Somente o proprietário do estabelecimento pode consultar o plano.":body.error==="restaurant_not_found"?"O estabelecimento vinculado não foi encontrado no cadastro Master.":"Não foi possível consultar os dados do estabelecimento.");
   if(live){setData(body);setError("");setLoading(false)}
  }catch(e){if(live){setError(e.message||"Não foi possível carregar o plano.");setLoading(false)}}finally{busy=false}}load();const timer=setInterval(load,300000);const onFocus=()=>{if(document.visibilityState==="visible")load()};document.addEventListener("visibilitychange",onFocus);window.addEventListener("focus",onFocus);return()=>{live=false;clearInterval(timer);document.removeEventListener("visibilitychange",onFocus);window.removeEventListener("focus",onFocus)}},[user.uid,rid]);
  const money=value=>((Number(value)||0)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
