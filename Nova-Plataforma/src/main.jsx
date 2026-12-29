@@ -403,7 +403,7 @@ function MyPlanPage({user,membership}){
  }
  const compareCard={border:"1px solid #e0e7ee",borderRadius:14,padding:16,background:"#fff",display:"flex",flexDirection:"column",gap:12,minWidth:0};
  return <section className="panel big myPlanPage">
-  <div className="moduleIntro"><div className="moduleIcon"><ShieldCheck/></div><div><small>ASSINATURA DO ESTABELECIMENTO</small><h2>Meu plano</h2><p>Veja sua assinatura, compare os recursos e solicite uma alteração sem pagamento automático.</p></div></div>
+  <div className="moduleIntro"><div className="moduleIcon"><ShieldCheck/></div><div><small>ASSINATURA DO ESTABELECIMENTO</small><h2>Meu plano</h2><p>A faixa e a mensalidade são definidas automaticamente pelo faturamento bruto confirmado de cada mês.</p></div></div>
   {loading?<p>Consultando informações do plano...</p>:<>
    {error&&<p role="alert" style={{color:"#ffad86"}}>{error}</p>}
    {feedback&&<p role="status" style={{padding:12,borderRadius:10,background:"#e9f3ed",color:"#17643b"}}>{feedback}</p>}
@@ -422,14 +422,14 @@ function MyPlanPage({user,membership}){
      <div style={{flex:1,fontSize:13,color:"#536579",display:"grid",alignContent:"start",gap:6}}>
       {normalizePlanModules(plan.modules).map(mod=><span key={mod}>✓ {mod}</span>)}
      </div>
-     <>{plan.id!=="trial"&&<button type="button" onClick={()=>setContractPlan(plan)} style={{padding:11,border:"1px solid #607289",borderRadius:10,background:"#edf2f6",color:"#536579",fontWeight:700,cursor:"pointer"}}>Ler contrato</button>}{plan.id===activeId?<button type="button" disabled style={{padding:12,borderRadius:10,border:"1px solid #d5dee7",background:"#edf2f6",color:"#536579",fontWeight:800}}>Seu plano atual</button>:plan.id==="trial"?<div style={{fontSize:12,color:"#b7c0d0"}}>Plano gratuito para faturamento bruto mensal de até R$ 2.000.</div>:<button type="button" disabled={!!requesting||membership.role!=="owner"} onClick={()=>requestPlan(plan)} style={{padding:12,borderRadius:10,border:0,background:"#718ba5",color:"#fff",fontWeight:800,cursor:"pointer"}}>{requesting===plan.id?"Enviando...":"Solicitar este plano"}</button>}</>
+     <>{plan.id===activeId?<button type="button" disabled style={{padding:12,borderRadius:10,border:"1px solid #d5dee7",background:"#edf2f6",color:"#536579",fontWeight:800}}>Faixa aplicada neste mês</button>:<div style={{fontSize:12,color:"#64748b"}}>{plan.revenueRange||"Faixa de faturamento"} · Aplicação automática conforme as vendas confirmadas.</div>}</>
     </article>)}
    </div>
-   <p className="myPlanNote">As faixas acima são calculadas pelo faturamento bruto confirmado. O valor exibido é uma referência; a cobrança automática e a conciliação InfinitePay ainda dependem da implantação do fluxo financeiro.</p>
+   <p className="myPlanNote">A fatura é gerada no início do mês seguinte, com prazo de 5 dias para pagamento pela InfinitePay. Se houver atraso, a conta permanece acessível e o limite gratuito será aplicado no mês posterior.</p>
    </>}
   </>}
   <SubscriptionBillingPanel user={user} membership={membership}/>
-  {contractPlan&&<SubscriptionContractDialog user={user} membership={membership} plan={contractPlan} onClose={()=>setContractPlan(null)}/>}
+  
  </section>
 }
 
