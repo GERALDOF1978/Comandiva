@@ -1996,3 +1996,11 @@ body:has(.checkoutBackdrop) .dishyInstallFloating,body:has(.bairroModalBackdrop)
 .dishySite .dishyTop .dishyLogo,.dishySite .dishyFooter .dishyLogo{gap:0}
 .dishySite .dishyFooter .dishyBrandOval{width:112px;height:54px;background:#172235;border-color:#ff8a42}
 @media(max-width:760px){.dishySite .dishyTop .dishyBrandOval,.dishySite .dishyFooter .dishyBrandOval{width:96px;height:48px;padding:6px 11px}}
+
+/* Card de destaque da comissão: altura e largura acompanham somente o conteúdo. */
+.dishyResellerBox aside{min-height:0!important;height:fit-content;min-width:0;width:fit-content;max-width:100%;justify-self:center;align-self:center;padding:14px 22px!important;gap:4px}
+.dishyResellerBox aside strong{font-size:clamp(38px,5vw,54px)!important;line-height:1!important;letter-spacing:-2px!important}
+.dishyResellerBox aside b{font-size:17px!important;margin:2px 0!important}
+.dishyResellerBox aside small{max-width:210px}
+.dishyResellerBox aside svg{width:25px!important;height:25px!important;margin-top:5px!important}
+@media(max-width:760px){.dishyResellerBox aside{min-height:0!important;width:fit-content;max-width:100%;padding:12px 20px!important}}
