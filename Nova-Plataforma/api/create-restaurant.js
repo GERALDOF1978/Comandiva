@@ -591,7 +591,7 @@ export default async function handler(req,res){
   const trialPlan=planCatalog.docs.find(p=>p.id==="trial")?.data()||{};
   res.setHeader("Cache-Control","private, no-store");
   return res.status(200).json({
-    subscription:{planId,status:raw?.status==="trial"?"active":raw?.status||"unknown",updatedAt:iso(raw?.updatedAt)},
+    subscription:{planId,status:raw?.status==="trial"?"active":raw?.status||"unknown",billingMode:raw?.billingMode||"revenue_monthly",updatedAt:iso(raw?.updatedAt)},
     plan:plan?.exists?{name:planId==="trial"?"Plano Grátis":plan.data().name,priceCents:plan.data().priceCents,active:plan.data().active,modules:normalizePlanModules(plan.data().modules)}:(planId==="trial"?{name:"Plano Grátis",priceCents:0,active:true,modules:PLAN_MODULES}:null),
     billingMetrics,\n    availablePlans:[{id:"trial",name:"Plano Grátis",priceCents:0,revenueRange:"Até R$ 2.000/mês",modules:normalizePlanModules(trialPlan.modules)},...availablePlans.map(p=>({...p,revenueRange:dishyRevenueTier(p.priceCents).label+" / mês"}))]
   });
