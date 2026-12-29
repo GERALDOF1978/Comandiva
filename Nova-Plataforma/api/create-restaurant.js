@@ -91,7 +91,7 @@ export default async function handler(req,res){
         const [resellerDocs,commissionDocs,restaurantDocs]=await Promise.all([db.collection("resellers").limit(500).get(),db.collection("resellerCommissions").limit(1000).get(),db.collection("restaurants").limit(2000).get()]);
         const iso=value=>value?.toDate?.()?.toISOString?.()||(value instanceof Date?value.toISOString():null);
         const resellers=resellerDocs.docs.map(d=>({id:d.id,...d.data(),createdAt:iso(d.data().createdAt)}));
-        const commissions=commissionDocs.docs.map(d=>({id:d.id,...d.data(),paidAt:iso(d.data().paidAt),createdAt:iso(d.data().createdAt)})).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+        const commissions=commissionDocs.docs.map(d=>({id:d.id,...d.data(),paidAt:iso(d.data().paidAt),paidOutAt:iso(d.data().paidOutAt),createdAt:iso(d.data().createdAt)})).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
         const referrals=restaurantDocs.docs.filter(d=>d.data()?.resellerId).map(d=>({id:d.id,name:d.data().name||"",resellerId:d.data().resellerId,resellerCode:d.data().resellerCode||"",createdAt:iso(d.data().createdAt),status:d.data().status||"active"}));
         return res.status(200).json({resellers,commissions,referrals});
       }
@@ -195,7 +195,7 @@ export default async function handler(req,res){
       ]);
       const iso=value=>value?.toDate?.()?.toISOString?.()||(value instanceof Date?value.toISOString():null);
       const referrals=referralDocs.docs.map(d=>({id:d.id,name:d.data()?.name||"",createdAt:iso(d.data()?.createdAt),status:d.data()?.status||"active"})).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
-      const commissions=commissionDocs.docs.map(d=>({id:d.id,...d.data(),paidAt:iso(d.data()?.paidAt),createdAt:iso(d.data()?.createdAt)})).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+      const commissions=commissionDocs.docs.map(d=>({id:d.id,...d.data(),paidAt:iso(d.data()?.paidAt),paidOutAt:iso(d.data()?.paidOutAt),createdAt:iso(d.data()?.createdAt)})).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
       return res.status(200).json({reseller:{id:resellerSnap.id,...resellerSnap.data()},referrals,commissions});
     }
     if(actionName==="masterSalesOverview"){
