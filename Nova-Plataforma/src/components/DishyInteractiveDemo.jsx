@@ -88,11 +88,10 @@ export default function DishyInteractiveDemo() {
         <img src="/dishy-logo-oficial.png" alt="Dishy" />
       </a>
       <span className="dishyTryTag">AMBIENTE DE DEMONSTRAÇÃO</span>
-      <a className="dishyTrySign" href="/cadastro">37 dias grátis <ArrowRight size={17} /></a>
+      <a className="dishyTrySign" href="/">Voltar ao site <ArrowRight size={17} /></a>
     </header>
     <main className="dishyTryMain">
       <div className="dishyTryIntro">
-        <a className="dishyTryBack" href="/"><ArrowLeft size={16} /> Voltar ao site comercial</a>
         <h1>Experimente o <span>Dishy</span> antes de se cadastrar.</h1>
         <p>Conheça o cardápio, crie um pedido fictício e acompanhe o fluxo entre atendimento, PDV e mesas. Clique à vontade: nada aqui gera cobrança ou pedido real.</p>
         <div className="dishyTryFacts"><span><CheckCircle2 size={16} /> Sem cadastro</span><span><CheckCircle2 size={16} /> Sem pagamentos reais</span><span><CheckCircle2 size={16} /> Funciona no celular</span></div>
@@ -148,7 +147,7 @@ export default function DishyInteractiveDemo() {
           <p className="dishyTrySafety">Esta é uma simulação visual. Nenhuma transação, cobrança ou gravação no sistema real é realizada.</p>
         </aside>
       </div>
-      <section className="dishyTryFinal"><h2>Gostou do que viu?</h2><p>Crie seu estabelecimento e aproveite 37 dias grátis para testar o Dishy no seu próprio negócio.</p><a href="/cadastro">Criar conta grátis <ArrowRight size={18}/></a></section>
+      <section className="dishyTryFinal"><h2>Gostou do que viu?</h2><p>Volte ao site principal para conhecer os recursos do Dishy e acessar as opções de cadastro.</p><a href="/">Voltar ao site <ArrowRight size={18}/></a></section>
     </main>
   </div>;
 }
