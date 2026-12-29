@@ -2004,3 +2004,10 @@ body:has(.checkoutBackdrop) .dishyInstallFloating,body:has(.bairroModalBackdrop)
 .dishyResellerBox aside small{max-width:210px}
 .dishyResellerBox aside svg{width:25px!important;height:25px!important;margin-top:5px!important}
 @media(max-width:760px){.dishyResellerBox aside{min-height:0!important;width:fit-content;max-width:100%;padding:12px 20px!important}}
+
+
+/* Botão flutuante de contato pelo WhatsApp na página comercial */
+.dishySite .dishyWhatsAppContact{position:fixed;z-index:120;right:22px;bottom:24px;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 20px;border-radius:999px;background:#20c765;color:#fff;text-decoration:none;font-weight:800;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.22);transition:transform .18s ease,box-shadow .18s ease}
+.dishySite .dishyWhatsAppContact:hover{transform:translateY(-2px);box-shadow:0 11px 28px rgba(0,0,0,.27)}
+.dishySite .dishyWhatsAppContact svg{flex:0 0 auto}
+@media(max-width:760px){.dishySite .dishyWhatsAppContact{right:14px;bottom:82px;min-height:48px;padding:0 16px;font-size:13px}}
