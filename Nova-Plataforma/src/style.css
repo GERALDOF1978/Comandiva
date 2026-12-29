@@ -1926,3 +1926,33 @@ body:has(.checkoutBackdrop) .dishyInstallFloating,body:has(.bairroModalBackdrop)
  .dishySite .dishyJourney{background:#eef1f4!important}
  .dishySite .dishyFinal{margin-inline:14px;padding:42px 20px!important}
 }
+
+
+/* Ajustes solicitados: logo visível no cabeçalho e contraste no banner principal. */
+.dishySite .dishyTop{
+  background:#151d2b!important;
+  border-bottom:1px solid #2d394a!important;
+}
+.dishySite .dishyLogo{color:#fff!important}
+.dishySite .dishyCommercialLogoImage{height:48px;max-width:190px;object-fit:contain}
+.dishySite .dishyTop nav a{color:#e7edf5!important}
+.dishySite .dishyTop nav a:hover{color:#ffad72!important}
+.dishySite .dishyLogin{color:#f4f7fb!important;border-color:#526174!important}
+.dishySite .dishyTopCta{background:#f47732!important;color:#fff!important}
+.dishySite .dishyHero{grid-template-columns:minmax(0,1fr)!important}
+.dishySite .dishyHeroText{max-width:900px}
+.dishySite .dishyHeroWithBanner .dishyHeroText,
+.dishySite .dishyHeroWithBanner .dishyHeroText h1,
+.dishySite .dishyHeroWithBanner .dishyHeroText h1 em,
+.dishySite .dishyHeroWithBanner .dishyHeroText>p,
+.dishySite .dishyHeroWithBanner .dishyHeroText .dishyEyebrow,
+.dishySite .dishyHeroWithBanner .dishyHeroNote{
+  color:#fff!important;
+}
+.dishySite .dishyHeroWithBanner .dishyHeroText>p{color:#f0f3f8!important}
+.dishySite .dishyHeroWithBanner .dishyHeroText .dishyEyebrow{color:#ffd0ad!important}
+.dishySite .dishyHeroWithBanner .dishyHeroNote{color:#e7edf5!important}
+@media(max-width:650px){
+  .dishySite .dishyCommercialLogoImage{height:40px;max-width:145px}
+  .dishySite .dishyTop{background:#151d2b!important}
+}
