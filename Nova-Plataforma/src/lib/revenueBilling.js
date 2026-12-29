@@ -29,11 +29,16 @@ export function revenueTier(grossCents){
  return DISHY_REVENUE_TIERS.find(t=>t.maxCents===null||value<=t.maxCents)||DISHY_REVENUE_TIERS[DISHY_REVENUE_TIERS.length-1];
 }
 export function orderTimestampMs(order){
- const value=order?.createdAt;
- const created=value?.toDate?.()||(typeof value?.seconds==="number"?new Date(value.seconds*1000):value?new Date(value):null);
+ const value=order?.createdAt??order?.created_at??order?.createdAtMs??order?.orderDate??order?.timestamp;
+ let created=null;
+ if(value?.toDate)created=value.toDate();
+ else if(typeof value?.seconds==="number")created=new Date(value.seconds*1000);
+ else if(typeof value==="number")created=new Date(value<1e12?value*1000:value);
+ else if(typeof value==="string"&&value.trim())created=new Date(value);
+ else if(value instanceof Date)created=value;
  if(created instanceof Date&&!Number.isNaN(created.getTime()))return created.getTime();
  const number=String(order?.number??"");
- if(/^1\d{12}$/.test(number)){const ms=Number(number);if(Number.isFinite(ms))return ms}
+ if(/^1\d{12}$/.test(number)){const ms=Number(number);if(Number.isFinite(ms)&&ms>0)return ms}
  return null;
 }
 export function orderBelongsToPeriod(order,period){
