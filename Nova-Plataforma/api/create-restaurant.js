@@ -38,7 +38,7 @@ async function getRestaurantPlanModules(db,restaurantId){
   }
 }
 function dishyCurrentMonthStart(){const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit"}).formatToParts(new Date());const year=Number(parts.find(x=>x.type==="year")?.value),month=Number(parts.find(x=>x.type==="month")?.value);return new Date(Date.UTC(year,month-1,1)+3*60*60*1000)}
-function dishyRevenueTier(grossCents){const value=Math.max(0,Number(grossCents)||0);if(value<=200000)return {label:"Até R$ 2.000",priceCents:0,priceLabel:"Grátis"};if(value<=499900)return {label:"R$ 2.001 a R$ 4.999",priceCents:5990,priceLabel:"R$ 59,90"};if(value<=1000000)return {label:"R$ 5.000 a R$ 10.000",priceCents:8900,priceLabel:"R$ 89,00"};return {label:"Acima de R$ 10.000",priceCents:15900,priceLabel:"R$ 159,00"}}
+function dishyRevenueTier(grossCents){const value=Math.max(0,Number(grossCents)||0);if(value<=200000)return {id:"trial",label:"Até R$ 2.000",priceCents:0,priceLabel:"Grátis"};if(value<=499999)return {id:"essencial",label:"R$ 2.001 a R$ 4.999",priceCents:5990,priceLabel:"R$ 59,90"};if(value<=1000000)return {id:"pro",label:"R$ 5.000 a R$ 10.000",priceCents:8900,priceLabel:"R$ 89,00"};return {id:"avancado",label:"Acima de R$ 10.000",priceCents:15900,priceLabel:"R$ 159,00"}}
 async function dishyRestaurantMonthSales(db,restaurantId){const start=dishyCurrentMonthStart(),orders=await db.collection("restaurants").doc(restaurantId).collection("orders").where("createdAt",">=",start).get();let grossCents=0,orderCount=0;for(const snap of orders.docs){const order=snap.data()||{},status=String(order.status||"").toUpperCase(),method=String(order.paymentMethod||"").toUpperCase(),paid=String(order.paymentStatus||"").toUpperCase()==="PAID"||(["CASH","CARD_ON_DELIVERY"].includes(method)&&status==="COMPLETED"),amount=Number(order.totalCents||0);if(!paid||status==="CANCELLED"||!Number.isSafeInteger(amount)||amount<=0)continue;grossCents+=amount;orderCount++}return {grossCents,orderCount,monthStart:start.toISOString(),tier:dishyRevenueTier(grossCents)}}
 function slugify(v){return v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,50)}
 export default async function handler(req,res){
@@ -758,7 +758,7 @@ export default async function handler(req,res){
     batch.create(db.collection("userRestaurantAccess").doc(decoded.uid).collection("restaurants").doc(restaurantRef.id),{restaurantId:restaurantRef.id,restaurantName:name.trim(),role:"owner",active:true,createdAt:now});
     batch.create(db.collection("restaurantSlugs").doc(slug),{restaurantId:restaurantRef.id,active:true,createdAt:now});
     batch.create(restaurantRef.collection("settings").doc("public"),{name:name.trim(),type,phone:phone.trim(),slug,published:false,createdAt:now,updatedAt:now});
-    batch.create(db.collection("subscriptions").doc(restaurantRef.id),{restaurantId:restaurantRef.id,planId:"trial",status:"active",createdAt:now});
+    batch.create(db.collection("subscriptions").doc(restaurantRef.id),{restaurantId:restaurantRef.id,planId:"trial",status:"active",billingMode:"revenue_monthly",createdAt:now});
     batch.create(restaurantRef.collection("audit").doc(),{action:"RESTAURANT_CREATED",actorUid:decoded.uid,actorEmail:decoded.email,createdAt:now});
     await batch.commit();
     return res.status(201).json({ok:true,restaurantId:restaurantRef.id,slug});
