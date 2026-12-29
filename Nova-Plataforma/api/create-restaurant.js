@@ -38,7 +38,8 @@ async function getRestaurantPlanModules(db,restaurantId){
     throw error;
   }
 }
-async function dishyRestaurantMonthSales(db,restaurantId){const period=saoPauloMonthWindow(),ref=db.collection("restaurants").doc(restaurantId).collection("orders"),[byDate,byNumber]=await Promise.all([ref.where("createdAt",">=",period.start).where("createdAt","<",period.end).get(),ref.where("number",">=",period.start.getTime()).where("number","<",period.end.getTime()).get()]);const unique=new Map();for(const snap of [...byDate.docs,...byNumber.docs])unique.set(snap.id,snap);let grossCents=0,orderCount=0;for(const snap of unique.values()){const order=snap.data()||{};if(!orderBelongsToPeriod(order,period)||!isConfirmedSale(order))continue;grossCents+=Number(order.totalCents);orderCount++}const value=Math.max(0,grossCents),tier=value<=200000?{id:"trial",name:"Grátis",label:"Até R$ 2.000",priceCents:0,priceLabel:"Grátis",nextThresholdCents:200001}:value<=499999?{id:"essencial",name:"Essencial",label:"R$ 2.001 a R$ 4.999",priceCents:5990,priceLabel:"R$ 59,90",nextThresholdCents:500000}:value<=1000000?{id:"pro",name:"Pro",label:"R$ 5.000 a R$ 10.000",priceCents:8900,priceLabel:"R$ 89,00",nextThresholdCents:1000001}:{id:"avancado",name:"Avançado",label:"Acima de R$ 10.000",priceCents:15900,priceLabel:"R$ 159,00",nextThresholdCents:null};return {grossCents,orderCount,monthKey:period.key,monthStart:period.start.toISOString(),tier}}
+function dishyRevenueTier(priceCents){const price=Number(priceCents)||0;return price<=0?{label:"Até R$ 2.000"}:price<=5990?{label:"R$ 2.001 a R$ 4.999"}:price<=8900?{label:"R$ 5.000 a R$ 10.000"}:{label:"Acima de R$ 10.000"}}
+async function dishyRestaurantMonthSales(db,restaurantId){const period=saoPauloMonthWindow(),ref=db.collection("restaurants").doc(restaurantId).collection("orders"),snap=await ref.get();let grossCents=0,orderCount=0;for(const doc of snap.docs){const order=doc.data()||{};if(!orderBelongsToPeriod(order,period)||!isConfirmedSale(order))continue;grossCents+=Number(order.totalCents);orderCount++}const value=Math.max(0,grossCents),tier=value<=200000?{id:"trial",name:"Grátis",label:"Até R$ 2.000",priceCents:0,priceLabel:"Grátis",nextThresholdCents:200001}:value<=499999?{id:"essencial",name:"Essencial",label:"R$ 2.001 a R$ 4.999",priceCents:5990,priceLabel:"R$ 59,90",nextThresholdCents:500000}:value<=1000000?{id:"pro",name:"Pro",label:"R$ 5.000 a R$ 10.000",priceCents:8900,priceLabel:"R$ 89,00",nextThresholdCents:1000001}:{id:"avancado",name:"Avançado",label:"Acima de R$ 10.000",priceCents:15900,priceLabel:"R$ 159,00",nextThresholdCents:null};return {grossCents,orderCount,monthKey:period.key,monthStart:period.start.toISOString(),tier}}
 function slugify(v){return v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,50)}
 export default async function handler(req,res){
   if(req.method!=="POST"&&req.method!=="GET") return res.status(405).json({error:"method_not_allowed"});
@@ -202,22 +203,18 @@ export default async function handler(req,res){
       res.setHeader("Cache-Control","private, no-store");
       const db=getFirestore(),master=await db.collection("platformAdmins").doc(decoded.uid).get();
       if(master.data()?.active!==true)return res.status(403).json({error:"master_access_denied"});
-      const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit"}).formatToParts(new Date());
-      const year=Number(parts.find(x=>x.type==="year")?.value),month=Number(parts.find(x=>x.type==="month")?.value);
-      const monthStart=new Date(Date.UTC(year,month-1,1)+3*60*60*1000);
-      const orders=await db.collectionGroup("orders").where("createdAt",">=",monthStart).get();
-      const totals=new Map();
-      for(const orderDoc of orders.docs){
-        const path=orderDoc.ref.path.split("/");
-        if(path.length!==4||path[0]!=="restaurants"||path[2]!=="orders")continue;
-        const order=orderDoc.data()||{},status=String(order.status||"").toUpperCase(),method=String(order.paymentMethod||"").toUpperCase();
-        const paid=String(order.paymentStatus||"").toUpperCase()==="PAID"||(["CASH","CARD_ON_DELIVERY"].includes(method)&&status==="COMPLETED");
-        if(!paid||status==="CANCELLED")continue;
-        const amount=Number(order.totalCents||0);
-        if(!Number.isSafeInteger(amount)||amount<=0)continue;
-        const restaurantId=path[1],current=totals.get(restaurantId)||{restaurantId,grossCents:0,orderCount:0};
-        current.grossCents+=amount;current.orderCount++;totals.set(restaurantId,current);
+      const period=saoPauloMonthWindow(),restaurantDocs=await db.collection("restaurants").get(),totals=new Map();
+      // Consulta cada subcoleção sem collectionGroup: evita índice global e inclui pedidos legados com data recuperável.
+      for(let offset=0;offset<restaurantDocs.docs.length;offset+=20){
+        const batch=restaurantDocs.docs.slice(offset,offset+20);
+        const orderSnaps=await Promise.all(batch.map(doc=>doc.ref.collection("orders").get()));
+        for(let i=0;i<batch.length;i++){
+          const restaurantId=batch[i].id,current={restaurantId,grossCents:0,orderCount:0};
+          for(const orderDoc of orderSnaps[i].docs){const order=orderDoc.data()||{};if(!orderBelongsToPeriod(order,period)||!isConfirmedSale(order))continue;current.grossCents+=Number(order.totalCents);current.orderCount++}
+          if(current.orderCount)totals.set(restaurantId,current);
+        }
       }
+      const monthStart=period.start;
       const [invoiceDocs,restaurantDocs]=await Promise.all([db.collection("revenueMonthlyInvoices").limit(1000).get(),db.collection("restaurants").limit(2000).get()]);
       const restaurantNames=new Map(restaurantDocs.docs.map(d=>[d.id,String(d.data()?.name||d.id)]));
       const billing=invoiceDocs.docs.map(d=>{const x=d.data()||{};return {id:d.id,restaurantId:x.restaurantId||"",restaurantName:restaurantNames.get(x.restaurantId)||x.restaurantId||"",periodKey:x.periodKey||"",planName:x.planName||"",grossCents:Number(x.grossCents)||0,priceCents:Number(x.priceCents)||0,dueAtMs:Number(x.dueAtMs)||0,status:x.status||"unknown",paidAt:x.paidAt?.toDate?.()?.toISOString?.()||null}}).sort((a,b)=>String(b.periodKey).localeCompare(String(a.periodKey))||String(a.restaurantName).localeCompare(String(b.restaurantName),"pt-BR"));
