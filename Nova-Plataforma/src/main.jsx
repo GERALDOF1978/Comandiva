@@ -381,8 +381,6 @@ function MyPlanPage({user,membership}){
   if(!response.ok)throw Error(body.error==="unauthorized"?"Sua sessão expirou. Entre novamente.":body.error==="owner_access_denied"?"Somente o proprietário pode consultar o plano.":"Não foi possível consultar os dados do estabelecimento.");
   if(live){setData(body);setError("");setLoading(false)}
  }catch(e){if(live){setError(e.message||"Não foi possível carregar o plano.");setLoading(false)}}finally{busy=false}}load();const timer=setInterval(load,300000);const onFocus=()=>{if(document.visibilityState==="visible")load()};document.addEventListener("visibilitychange",onFocus);window.addEventListener("focus",onFocus);return()=>{live=false;clearInterval(timer);document.removeEventListener("visibilitychange",onFocus);window.removeEventListener("focus",onFocus)}},[user.uid,rid]);
- const sub=data?.subscription;
- const statuses={trial:"Faixa gratuita",active:"Ativo",pending_payment:"Aguardando pagamento",past_due:"Pagamento pendente",canceled:"Cancelado",expired:"Expirado"};
  const money=value=>((Number(value)||0)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
  const metrics=data?.billingMetrics;
  const tier=metrics?.tier;
