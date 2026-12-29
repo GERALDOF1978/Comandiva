@@ -2,7 +2,7 @@ import React,{useEffect,useState} from "react";
 
 const statuses={pending:"Aguardando pagamento",creating:"Preparando cobrança",error:"Falha ao gerar cobrança",overdue:"Vencida",paid:"Paga",no_charge:"Sem cobrança — faixa gratuita"};
 const money=value=>((Number(value)||0)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
-const monthLabel=value=>{if(!/^\\d{4}-\\d{2}$/.test(String(value||"")))return value||"—";const [year,month]=value.split("-").map(Number);return new Date(year,month-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"})};
+const monthLabel=value=>{if(!/^\d{4}-\d{2}$/.test(String(value||"")))return value||"—";const [year,month]=value.split("-").map(Number);return new Date(year,month-1,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"})};
 export default function SubscriptionBillingPanel({user,membership}){
  const [data,setData]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState("");
  const restaurantId=membership.restaurantId;
