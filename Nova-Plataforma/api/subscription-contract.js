@@ -4,6 +4,7 @@ import {getFirestore,FieldValue} from "firebase-admin/firestore";
 import {DISHY_CONTRACT_VERSION,createSubscriptionContractText,contractHash,cleanContractContact} from "../server-api/_subscription-contract.js";
 import billingHandler from "../server-api/subscription-billing.js";
 import reminderHandler from "../server-api/subscription-reminders.js";
+import revenueBillingHandler from "../server-api/revenue-monthly-billing.js";
 import {getBillingDb,confirmBillingPayment} from "../server-api/_subscription-billing.js";
 import {normalizePlanModules} from "../src/lib/planModules.js";
 
@@ -24,6 +25,8 @@ export default async function handler(req,res){
  const route=String(req.query?.action||"");
  // Um único ponto de entrada: Vercel Hobby tem limite de funções.
  if(route==="billingStatus"||route==="billingCheckout")return billingHandler(req,res);
+ const revenueRoutes={revenueBillingStatus:"status",revenueBillingCron:"cron",revenueBillingWebhook:"webhook"};
+ if(revenueRoutes[route]){req.query={...(req.query||{}),action:revenueRoutes[route]};return revenueBillingHandler(req,res);}
  if(route==="billingReminders")return reminderHandler(req,res);
  if(route==="billingWebhook"){
   if(req.method!=="POST")return res.status(405).json({error:"method_not_allowed"});
