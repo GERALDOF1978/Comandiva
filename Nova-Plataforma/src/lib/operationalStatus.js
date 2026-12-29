@@ -46,3 +46,35 @@ export function orderClosedMessage(settings,date){
  if(availability.next)return "Pedidos disponíveis "+(availability.next.today?"hoje":labels[availability.next.day])+" às "+availability.next.time+(availability.next.name?" ("+availability.next.name+")":"")+". Enquanto isso, explore nosso cardápio e escolha seu favorito!";
  return "No momento, os pedidos online estão pausados. Confira nosso cardápio e volte em breve!";
 }
+
+// Returns the next opening period's pickup/delivery slots, starting 30 minutes after opening.
+export function nextOrderScheduleSlots(settings,date=new Date(),stepMinutes=30){
+ const availability=orderAvailability(settings,date);
+ if(settings?.acceptingOrders===false||availability.open||availability.reason!=="schedule")return [];
+ let schedule;try{schedule=validateOrderSchedule(settings?.orderSchedule)}catch{return []}
+ const fmt=new Intl.DateTimeFormat("en-US",{timeZone:schedule.timeZone,weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+ const partsAt=ts=>Object.fromEntries(fmt.formatToParts(new Date(ts)).map(x=>[x.type,x.value]));
+ const startNow=Math.floor(date.getTime()/60000)*60000;
+ let opening=null,periodFound=null;
+ // Minute-by-minute search is bounded to one complete week and naturally handles timezone/DST changes.
+ for(let offset=1;offset<=8*1440&&!opening;offset++){
+  const ts=startNow+offset*60000,p=partsAt(ts),day=days.indexOf(p.weekday),minuteOfDay=Number(p.hour)*60+Number(p.minute);
+  const match=schedule.periods.find(period=>period.days.includes(day)&&minute(period.start)===minuteOfDay);
+  if(match){opening=ts;periodFound=match}
+ }
+ if(!opening||!periodFound)return [];
+ const start=minute(periodFound.start),end=minute(periodFound.end),duration=(end-start+1440)%1440||1440;
+ const slots=[];
+ for(let elapsed=stepMinutes;elapsed<duration;elapsed+=stepMinutes){
+  const ts=opening+elapsed*60000,p=partsAt(ts);
+  const labelDate=new Intl.DateTimeFormat("pt-BR",{timeZone:schedule.timeZone,day:"2-digit",month:"2-digit"}).format(new Date(ts));
+  slots.push({value:new Date(ts).toISOString(),label:labelDate+" às "+p.hour+":"+p.minute});
+ }
+ return slots;
+}
+export function isValidNextOrderSlot(settings,value,date=new Date()){
+ if(typeof value!=="string"||!value)return false;
+ const timestamp=Date.parse(value);
+ if(!Number.isFinite(timestamp)||timestamp<=date.getTime())return false;
+ return nextOrderScheduleSlots(settings,date).some(slot=>slot.value===new Date(timestamp).toISOString());
+}
