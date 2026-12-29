@@ -1,4 +1,4 @@
-import { and, desc, eq, gte } from "drizzle-orm";
+import { and, desc, eq, gte, lt } from "drizzle-orm";
 import { getDb } from "./client";
 import { billingPayments, features, planFeatures, planLimits, plans, restaurants, subscriptionEvents, subscriptions, type SubscriptionStatus } from "../../drizzle/schema";
 import { createSubscriptionPreapproval, updateSubscriptionPreapproval } from "../_core/mercadoPagoBilling";
@@ -693,4 +693,74 @@ export async function computeSnapshotForRestaurant(restaurantId: number): Promis
     scheduledPlanKey: scheduledPlan?.key ?? null,
     scheduledPlanName: scheduledPlan?.name ?? null,
   };
+}
+
+
+/**
+ * Livro mensal de assinaturas do Painel Master.
+ * Cada pagamento confirmado/pending mantém sua própria linha histórica;
+ * quando não há cobrança registrada no mês, devolve uma linha de acompanhamento
+ * baseada no ciclo atual, sem criar ou alterar cobranças.
+ */
+export async function listMonthlyBillingLedgerForPanel(year: number, month: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Banco de dados indisponível");
+  const periodStart = new Date(year, month - 1, 1).getTime();
+  const periodEnd = new Date(year, month, 1).getTime();
+  const rows = await db
+    .select({
+      restaurantId: restaurants.id,
+      restaurantName: restaurants.name,
+      contactName: restaurants.contactName,
+      contactEmail: restaurants.contactEmail,
+      subscriptionId: subscriptions.id,
+      subscriptionStatus: subscriptions.status,
+      currentPeriodStart: subscriptions.currentPeriodStart,
+      currentPeriodEnd: subscriptions.currentPeriodEnd,
+      nextBillingAt: subscriptions.nextBillingAt,
+      planKey: plans.key,
+      planName: plans.name,
+      planPriceCents: plans.priceCents,
+      paymentId: billingPayments.id,
+      gateway: billingPayments.gateway,
+      amountCents: billingPayments.amountCents,
+      paymentStatus: billingPayments.status,
+      paidAt: billingPayments.paidAt,
+      paymentCreatedAt: billingPayments.createdAt,
+    })
+    .from(subscriptions)
+    .innerJoin(restaurants, eq(subscriptions.restaurantId, restaurants.id))
+    .innerJoin(plans, eq(subscriptions.planId, plans.id))
+    .leftJoin(
+      billingPayments,
+      and(
+        eq(billingPayments.subscriptionId, subscriptions.id),
+        gte(billingPayments.createdAt, periodStart),
+        lt(billingPayments.createdAt, periodEnd),
+      ),
+    )
+    .orderBy(restaurants.name, desc(billingPayments.createdAt));
+
+  const now = Date.now();
+  return rows.map(row => {
+    const dueAt = row.nextBillingAt ?? row.currentPeriodEnd;
+    const status = row.paymentId
+      ? row.paymentStatus!
+      : row.planPriceCents === 0
+        ? "free"
+        : row.subscriptionStatus === "canceled" || row.subscriptionStatus === "ended"
+          ? "canceled"
+          : row.subscriptionStatus === "past_due" || (dueAt < now && row.subscriptionStatus !== "trial")
+            ? "overdue"
+            : row.subscriptionStatus === "trial"
+              ? "trial"
+              : "pending";
+    return {
+      ...row,
+      dueAt,
+      status,
+      amountCents: row.paymentId ? row.amountCents! : row.planPriceCents,
+      referenceAt: row.paymentCreatedAt ?? dueAt,
+    };
+  });
 }
