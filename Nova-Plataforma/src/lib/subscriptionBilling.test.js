@@ -1,4 +1,9 @@
 import test from "node:test";
+import {DISHY_REVENUE_TIERS,revenueTier,saoPauloMonthWindow,nextMonthKey,sumConfirmedSales} from "./revenueBilling.js";
+test("faixas de faturamento aplicam valores exatos e não arredondam para baixo",()=>{assert.equal(revenueTier(200000).priceCents,0);assert.equal(revenueTier(200001).priceCents,5990);assert.equal(revenueTier(499999).priceCents,5990);assert.equal(revenueTier(500000).priceCents,8900);assert.equal(revenueTier(1000000).priceCents,8900);assert.equal(revenueTier(1000001).priceCents,15900);assert.equal(DISHY_REVENUE_TIERS.length,4)});
+test("competência usa mês de São Paulo e calcula mês seguinte",()=>{const window=saoPauloMonthWindow(Date.parse("2026-12-29T12:00:00-03:00"));assert.equal(window.key,"2026-12");assert.equal(nextMonthKey(window.key),"2027-01")});
+test("faturamento bruto soma somente pedidos pagos ou concluídos em dinheiro",()=>{assert.equal(sumConfirmedSales([{paymentStatus:"PAID",status:"RECEIVED",totalCents:1000},{paymentMethod:"CASH",status:"COMPLETED",totalCents:2000},{paymentMethod:"PIX",status:"CANCELLED",paymentStatus:"PAID",totalCents:5000},{paymentMethod:"PIX",status:"PENDING_PAYMENT",totalCents:7000}]),3000)});
+
 import assert from "node:assert/strict";
 import {addCalendarMonth,billingAnchor,billableNow,currentPlanPeriodStart,subscriptionInvoiceId,subscriptionOrderNsu,parseSubscriptionOrderNsu,checkoutPaymentApproved} from "./subscriptionBilling.js";
 test("mês de faturamento preserva final do mês sem cair em data inválida",()=>{const january=Date.parse("2026-01-31T12:00:00Z");assert.equal(new Date(addCalendarMonth(january)).toISOString(),"2026-02-28T12:00:00.000Z")});
