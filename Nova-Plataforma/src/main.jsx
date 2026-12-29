@@ -372,64 +372,40 @@ function StaffGate({user,slug}){
 function NoRestaurant({user,error}){const[name,setName]=useState(""),[type,setType]=useState("restaurant"),[phone,setPhone]=useState(""),[referralCode,setReferralCode]=useState(""),[busy,setBusy]=useState(false),[msg,setMsg]=useState("");const[verified,setVerified]=useState(user.emailVerified),[verifyBusy,setVerifyBusy]=useState(false);async function create(e){e.preventDefault();setBusy(true);setMsg("");try{const token=await user.getIdToken(true);const r=await fetch("/api/create-restaurant",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({name,type,phone,resellerCode:referralCode.trim()})});const raw=await r.text();let data={};try{data=raw?JSON.parse(raw):{}}catch{data={error:"server_response",detail:raw}}if(!r.ok)throw new Error(data.error==="server_response"?(data.detail||"Erro do servidor."):data.error||"Não foi possível cadastrar.");queueMetaRestaurantRegistration();location.reload()}catch(e){const m={invalid_name:"Informe um nome válido.",invalid_phone:"Informe um telefone/WhatsApp válido.",invalid_reseller_code:"Código de revendedor inválido ou inativo.",account_already_linked:"Esta conta já possui um estabelecimento.",email_not_verified:"Confirme seu e-mail para criar um estabelecimento.",internal_error:"Não foi possível concluir. Verifique a configuração do servidor."};setMsg(m[e.message]||e.message)}finally{setBusy(false)}}async function resendVerification(){setVerifyBusy(true);setMsg("");try{await sendEmailVerification(user);setMsg("Enviamos um novo link de confirmação para "+user.email+".")}catch{setMsg("Não foi possível reenviar agora. Confira a caixa de entrada ou tente novamente.")}finally{setVerifyBusy(false)}}async function checkVerification(){setVerifyBusy(true);setMsg("");try{await reload(user);await user.getIdToken(true);setVerified(user.emailVerified);if(!user.emailVerified)setMsg("O e-mail ainda não foi confirmado. Abra a mensagem recebida e clique no link.")}catch{setMsg("Não conseguimos consultar a confirmação agora.")}finally{setVerifyBusy(false)}}if(!verified)return <div className="onboardPage"><section className="onboardCard onboardVerify"><div className="onboardIcon"><ShieldCheck/></div><small>SEGURANÇA DA CONTA</small><h1>Confirme seu e-mail</h1><p>Para acessar o Dishy e cadastrar seu estabelecimento, confirme primeiro o endereço <strong>{user.email}</strong>. Enviamos um link para seu e-mail; confira também o spam. <strong>Plano gratuito para faturamento bruto mensal de até R$ 2.000.</strong></p><div className="onboardVerifyBenefits"><span><ShieldCheck size={17}/> Plano grátis até R$ 2.000/mês</span><span><ShoppingBag size={17}/> Cardápio, PDV e entregas</span></div><button type="button" disabled={verifyBusy} onClick={checkVerification}>{verifyBusy?"Verificando...":"Já confirmei meu e-mail"}</button><button type="button" disabled={verifyBusy} onClick={resendVerification}>{verifyBusy?"Enviando...":"Reenviar e-mail de confirmação"}</button><button type="button" onClick={()=>signOut(auth)}>Entrar com outra conta</button>{msg&&<p role="status" className="techNote">{msg}</p>}</section></div>;return <div className="onboardPage"><form className="onboardCard" onSubmit={create}><div className="onboardIcon"><Building2/></div><small>PRIMEIRO ACESSO</small><h1>Cadastre seu estabelecimento</h1><p>Esses dados criam o ambiente exclusivo da sua empresa. Depois você poderá configurar cardápio, pedidos, pagamentos e atendimento.</p><div className="userLine"><ShieldCheck/><div><b>{user.displayName||"Usuário autenticado"}</b><span>{user.email}</span></div></div>{error&&<div className="techNote">Firestore: {error}</div>}<div className="onboardFields"><label>Nome do estabelecimento<input value={name} onChange={e=>setName(e.target.value)} placeholder="Ex.: Restaurante do Geraldo" minLength="3" maxLength="100" required/></label><label>Tipo de negócio<select value={type} onChange={e=>setType(e.target.value)}>{businessTypes.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label>WhatsApp / telefone<input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="(19) 99999-9999" required/></label><label>Código do revendedor (opcional)<input value={referralCode} onChange={e=>setReferralCode(e.target.value.toUpperCase())} placeholder="Ex.: DISHY-A1B2C3D4" maxLength={18} autoCapitalize="characters"/></label></div>{msg&&<div className="loginError">{msg}</div>}<button className="primaryWide" disabled={busy}>{busy?"Criando ambiente...":"Criar meu estabelecimento"}</button><button type="button" className="linkButton" onClick={()=>signOut(auth)}>Sair desta conta</button></form></div>}
 
 function MyPlanPage({user,membership}){
- const[data,setData]=useState(null),[error,setError]=useState(""),[loading,setLoading]=useState(true),[requesting,setRequesting]=useState(""),[feedback,setFeedback]=useState(""),[contractPlan,setContractPlan]=useState(null);
+ const[data,setData]=useState(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
  const rid=membership.restaurantId;
  useEffect(()=>{let live=true,busy=false;async function load(){if(busy||document.visibilityState==="hidden")return;busy=true;try{
-  const token=await user.getIdToken(),response=await fetch("/api/create-restaurant?restaurantId="+encodeURIComponent(rid),{headers:{Authorization:"Bearer "+token}});
-  const body=await response.json();if(!response.ok)throw Error(body.error||"Não foi possível consultar o plano.");
+  const token=await user.getIdToken(),response=await fetch("/api/create-restaurant?restaurantId="+encodeURIComponent(rid),{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+  const raw=await response.text();let body={};
+  try{body=raw?JSON.parse(raw):{}}catch{throw Error("O serviço de planos respondeu em formato inválido. Tente novamente em instantes.")}
+  if(!response.ok)throw Error(body.error==="unauthorized"?"Sua sessão expirou. Entre novamente.":body.error==="owner_access_denied"?"Somente o proprietário pode consultar o plano.":"Não foi possível consultar os dados do estabelecimento.");
   if(live){setData(body);setError("");setLoading(false)}
- }catch(e){if(live){setError(e.message);setLoading(false)}}finally{busy=false}}load();const timer=setInterval(load,300000);const onFocus=()=>{if(document.visibilityState==="visible")load()};document.addEventListener("visibilitychange",onFocus);window.addEventListener("focus",onFocus);return()=>{live=false;clearInterval(timer);document.removeEventListener("visibilitychange",onFocus);window.removeEventListener("focus",onFocus)}},[user.uid,rid]);
+ }catch(e){if(live){setError(e.message||"Não foi possível carregar o plano.");setLoading(false)}}finally{busy=false}}load();const timer=setInterval(load,300000);const onFocus=()=>{if(document.visibilityState==="visible")load()};document.addEventListener("visibilitychange",onFocus);window.addEventListener("focus",onFocus);return()=>{live=false;clearInterval(timer);document.removeEventListener("visibilitychange",onFocus);window.removeEventListener("focus",onFocus)}},[user.uid,rid]);
  const sub=data?.subscription;
- const statuses={trial:"Plano grátis",active:"Ativo",pending_payment:"Aguardando pagamento",past_due:"Pagamento pendente",canceled:"Cancelado",expired:"Expirado"};
- const activeId=sub?.planId||"trial";
- const plans=Array.isArray(data?.availablePlans)?data.availablePlans:[];
+ const statuses={trial:"Faixa gratuita",active:"Ativo",pending_payment:"Aguardando pagamento",past_due:"Pagamento pendente",canceled:"Cancelado",expired:"Expirado"};
  const money=value=>((Number(value)||0)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
- async function requestPlan(plan){
-  if(!plan||plan.id==="trial"||plan.id===activeId||requesting)return;
-  if(!window.confirm("Enviar solicitação para o plano "+plan.name+" ("+money(plan.priceCents)+"/mês)? Nenhuma cobrança será feita agora. A equipe Dishy entrará em contato para confirmar as condições."))return;
-  setRequesting(plan.id);setFeedback("");setError("");
-  try{
-   const token=await user.getIdToken();
-   const response=await fetch("/api/create-restaurant",{method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({
-    action:"supportCreate",restaurantId:rid,kind:"other",
-    subject:"Mudança de plano: "+String(plan.name).slice(0,95),
-    message:"Solicitação de alteração de assinatura enviada pelo proprietário. Restaurante: "+rid+". Plano atual: "+activeId+". Plano solicitado: "+plan.id+" ("+plan.name+"). Valor de referência exibido: "+money(plan.priceCents)+"/mês. Confirmar condições antes de qualquer alteração ou cobrança.",
-    contact:""
-   })});
-   const body=await response.json().catch(()=>({}));
-   if(!response.ok)throw Error(body.error==="support_rate_limited"?"Aguarde dois minutos para enviar outra solicitação.":body.error==="support_access_denied"?"Somente o proprietário pode solicitar mudanças.":"Não foi possível encaminhar a solicitação.");
-   setFeedback("Solicitação enviada ao Master Dishy. Protocolo: "+String(body.requestId||"").slice(0,9).toUpperCase()+". O plano atual continua funcionando até a confirmação.")
-  }catch(e){setError(e.message||"Falha ao solicitar mudança.")}finally{setRequesting("")}
- }
- const compareCard={border:"1px solid #e0e7ee",borderRadius:14,padding:16,background:"#fff",display:"flex",flexDirection:"column",gap:12,minWidth:0};
+ const metrics=data?.billingMetrics;
+ const tier=metrics?.tier;
+ const currentPlan=data?.plan;
+ const panelCard={border:"1px solid #e0e7ee",borderRadius:14,padding:16,background:"#fff",minWidth:0};
  return <section className="panel big myPlanPage">
-  <div className="moduleIntro"><div className="moduleIcon"><ShieldCheck/></div><div><small>ASSINATURA DO ESTABELECIMENTO</small><h2>Meu plano</h2><p>A faixa e a mensalidade são definidas automaticamente pelo faturamento bruto confirmado de cada mês.</p></div></div>
-  {loading?<p>Consultando informações do plano...</p>:<>
-   {error&&<p role="alert" style={{color:"#ffad86"}}>{error}</p>}
-   {feedback&&<p role="status" style={{padding:12,borderRadius:10,background:"#e9f3ed",color:"#17643b"}}>{feedback}</p>}
-   {data&&<><div className="myPlanDetails">
-    <div><small>Plano atual</small><h3>{data.plan?.name||(activeId==="trial"?"Plano Grátis":activeId)}</h3></div>{data.billingMetrics&&<div><small>Faturamento bruto acumulado no mês</small><h3>{money(data.billingMetrics.grossCents)}</h3><small>Faixa estimada: {data.billingMetrics.tier?.label||"—"} · {data.billingMetrics.tier?.priceLabel||"—"}</small></div>}
-    <div><small>Situação</small><h3>{statuses[sub?.status]||sub?.status||"Não informado"}</h3></div>
-    {activeId!=="trial"&&data.plan?.priceCents!=null&&<div><small>Valor cadastrado do plano</small><h3>{money(data.plan.priceCents)}/mês</h3></div>}
-    <div className="myPlanModules"><small>Módulos incluídos no seu plano</small><p>{normalizePlanModules(data.plan?.modules).join(" • ")}</p></div>
-   </div>
-   <h3 style={{margin:"25px 0 8px"}}>Compare os planos Dishy</h3>
-   <p style={{marginBottom:14,color:"#aebacb"}}>A mensalidade é calculada pelo faturamento bruto real do mês: até R$ 2.000 é grátis; de R$ 2.001 a R$ 4.999 custa R$ 59,90; de R$ 5.000 a R$ 10.000 custa R$ 89,00; acima de R$ 10.000 custa R$ 159,00.</p>
-   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,225px),1fr))",gap:12}}>
-    {plans.map(plan=><article key={plan.id} style={{...compareCard,borderColor:plan.id===activeId?"#9aafc2":"#e0e7ee"}}>
-     <div><strong style={{display:"block",fontSize:18}}>{plan.name}</strong><div style={{fontSize:23,color:"#718ba5",fontWeight:800,marginTop:5}}>{plan.id==="trial"?"Grátis":money(plan.priceCents)}<small style={{fontSize:12,color:"#718096",fontWeight:400}}>{plan.id==="trial"?" · até R$ 2.000/mês":"/mês"}</small></div></div>
-     <small style={{color:"#64748b"}}>{normalizePlanModules(plan.modules).length} módulos incluídos</small>
-     <div style={{flex:1,fontSize:13,color:"#536579",display:"grid",alignContent:"start",gap:6}}>
-      {normalizePlanModules(plan.modules).map(mod=><span key={mod}>✓ {mod}</span>)}
-     </div>
-     <>{plan.id===activeId?<button type="button" disabled style={{padding:12,borderRadius:10,border:"1px solid #d5dee7",background:"#edf2f6",color:"#536579",fontWeight:800}}>Faixa aplicada neste mês</button>:<div style={{fontSize:12,color:"#64748b"}}>{plan.revenueRange||"Faixa de faturamento"} · Aplicação automática conforme as vendas confirmadas.</div>}</>
-    </article>)}
-   </div>
-   <p className="myPlanNote">A fatura é gerada no início do mês seguinte, com prazo de 5 dias para pagamento pela InfinitePay. Se houver atraso, a conta permanece acessível e o limite gratuito será aplicado no mês posterior.</p>
+  <div className="moduleIntro"><div className="moduleIcon"><ShieldCheck/></div><div><small>FATURAMENTO FLEXÍVEL DISHY</small><h2>Meu plano</h2><p>Você começa no Grátis. A faixa e a mensalidade são calculadas automaticamente pelo faturamento bruto confirmado do estabelecimento.</p></div></div>
+  {loading?<p>Consultando faturamento e plano...</p>:<>
+   {error&&<p role="alert" style={{color:"#b42318",background:"#fff1f0",padding:12,borderRadius:10}}>{error}</p>}
+   {data&&<>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,190px),1fr))",gap:12,marginTop:18}}>
+     <article style={panelCard}><small style={{color:"#64748b"}}>Faturamento bruto deste mês</small><h3 style={{fontSize:25,margin:"7px 0",color:"#17243a"}}>{money(metrics?.grossCents)}</h3><small style={{color:"#64748b"}}>Vendas confirmadas · {metrics?.orderCount||0} pedidos</small></article>
+     <article style={panelCard}><small style={{color:"#64748b"}}>Faixa atual calculada</small><h3 style={{fontSize:21,margin:"7px 0",color:"#17243a"}}>{tier?.name||currentPlan?.name||"Grátis"}</h3><small style={{color:"#64748b"}}>{tier?.label||"Até R$ 2.000"}</small></article>
+     <article style={panelCard}><small style={{color:"#64748b"}}>Mensalidade estimada</small><h3 style={{fontSize:25,margin:"7px 0",color:"#17243a"}}>{tier?.priceLabel||money(tier?.priceCents)}</h3><small style={{color:"#64748b"}}>Calculada automaticamente, sem troca manual</small></article>
+     <article style={panelCard}><small style={{color:"#64748b"}}>Situação da conta</small><h3 style={{fontSize:18,margin:"7px 0",color:"#17243a"}}>{statuses[sub?.status]||sub?.status||"Ativa"}</h3><small style={{color:"#64748b"}}>O acesso ao painel e ao cardápio é preservado</small></article>
+    </div>
+    <div style={{marginTop:16,padding:15,borderRadius:12,background:"#f4f7fb",color:"#40536a",fontSize:13,lineHeight:1.6}}>
+     <strong style={{color:"#24364b"}}>Como funciona:</strong> o sistema soma as vendas confirmadas do mês. No início do mês seguinte, calcula a mensalidade correspondente e disponibiliza a fatura para pagamento. Não é necessário escolher, solicitar upgrade ou cancelar um plano.
+    </div>
+    {currentPlan?.modules?.length>0&&<div style={{...panelCard,marginTop:14}}><strong style={{color:"#24364b"}}>Módulos disponíveis na sua conta</strong><p style={{margin:"8px 0 0",fontSize:13,color:"#64748b",lineHeight:1.7}}>{normalizePlanModules(currentPlan.modules).join(" • ")}</p></div>}
    </>}
   </>}
   <SubscriptionBillingPanel user={user} membership={membership}/>
-  
  </section>
 }
 
