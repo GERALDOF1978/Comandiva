@@ -215,8 +215,8 @@ export default async function handler(req,res){
         }
       }
       const monthStart=period.start;
-      const [invoiceDocs,restaurantDocs]=await Promise.all([db.collection("revenueMonthlyInvoices").limit(1000).get(),db.collection("restaurants").limit(2000).get()]);
-      const restaurantNames=new Map(restaurantDocs.docs.map(d=>[d.id,String(d.data()?.name||d.id)]));
+      const [invoiceDocs,billingRestaurantDocs]=await Promise.all([db.collection("revenueMonthlyInvoices").limit(1000).get(),db.collection("restaurants").limit(2000).get()]);
+      const restaurantNames=new Map(billingRestaurantDocs.docs.map(d=>[d.id,String(d.data()?.name||d.id)]));
       const billing=invoiceDocs.docs.map(d=>{const x=d.data()||{};return {id:d.id,restaurantId:x.restaurantId||"",restaurantName:restaurantNames.get(x.restaurantId)||x.restaurantId||"",periodKey:x.periodKey||"",planName:x.planName||"",grossCents:Number(x.grossCents)||0,priceCents:Number(x.priceCents)||0,dueAtMs:Number(x.dueAtMs)||0,status:x.status||"unknown",paymentMethod:x.paymentMethod||"",paidAt:x.paidAt?.toDate?.()?.toISOString?.()||null}}).sort((a,b)=>String(b.periodKey).localeCompare(String(a.periodKey))||String(a.restaurantName).localeCompare(String(b.restaurantName),"pt-BR"));
       return res.status(200).json({monthStart:monthStart.toISOString(),sales:[...totals.values()],billing});
     }
