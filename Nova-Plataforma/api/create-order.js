@@ -9,6 +9,7 @@ import {restaurantMayReceiveOrders} from "../src/lib/subscriptionAccess.js";
 import {isAcceptingOrders,orderAvailability,isValidNextOrderSlot} from "../src/lib/operationalStatus.js";
 import {createInfiniteCheckout,confirmInfinitePayment} from "./_infinitepay.js";
 import {getAuth} from "firebase-admin/auth";
+import {notifyRevenueCapReached} from "../server-api/revenue-monthly-billing.js";
 
 function init(){
   if(getApps().length)return;
@@ -156,7 +157,7 @@ export default async function handler(req,res){
     if(!restaurant.exists||restaurant.data().status!=="active"||!settings.exists||settings.data().published!==true)return res.status(403).json({error:"restaurant_unavailable"});
     const availability=orderAvailability(settings.data());const isScheduledClosed=!quoteOnly&&!availability.open&&availability.reason==="schedule"&&settings.data()?.acceptingOrders!==false;const scheduledFor=clean(body.scheduledFor);if(!quoteOnly){if(isScheduledClosed){if(channel==="TABLE"||paymentMethod!=="PIX"||!enabledPaymentMethods(settings.data().paymentMethods).includes("PIX"))return res.status(403).json({error:"scheduled_order_pix_required"});if(!isValidNextOrderSlot(settings.data(),scheduledFor))return res.status(422).json({error:"invalid_schedule_slot"});}else if(!availability.open)return res.status(403).json({error:"restaurant_closed"});else if(scheduledFor)return res.status(422).json({error:"schedule_not_available"});}
     const entitlement=await restaurantMayReceiveOrders(db,restaurantId);
-    if(!entitlement.allowed)return res.status(403).json({error:entitlement.error});
+    if(!entitlement.allowed&&!quoteOnly){if(entitlement.error==="monthly_revenue_limit_reached")await notifyRevenueCapReached(db,restaurantId,entitlement.grossCents,entitlement.monthKey).catch(()=>{});return res.status(403).json({error:entitlement.error});}
     if(!enabledServiceModes(settings.data().serviceModes).includes(channel))return res.status(403).json({error:"service_disabled"});
     if(!enabledPaymentMethods(settings.data().paymentMethods).includes(paymentMethod))return res.status(400).json({error:"payment_method_disabled"});
     let totalCents=0; const items=[];
@@ -264,6 +265,8 @@ export default async function handler(req,res){
     }
     if(quoteOnly)return res.status(200).json({ok:true,quote:true,subtotalCents:totalCents,deliveryFeeCents,totalCents:totalCents+deliveryFeeCents,distanceKm:deliveryMeta?.distanceKm??null});
     if(body.expectedDeliveryFeeCents!==undefined&&Number(body.expectedDeliveryFeeCents)!==deliveryFeeCents)return res.status(409).json({error:"delivery_fee_changed",deliveryFeeCents,totalCents:totalCents+deliveryFeeCents});
+    const orderTotalCents=totalCents+deliveryFeeCents;
+    if(!quoteOnly&&entitlement.billingCapCents&&orderTotalCents>Number(entitlement.remainingCents||0)){await notifyRevenueCapReached(db,restaurantId,entitlement.grossCents,entitlement.monthKey).catch(()=>{});return res.status(403).json({error:"monthly_revenue_limit_reached",capCents:entitlement.billingCapCents});}
     let customerUid=null;
     const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"").trim();
     if(token){try{customerUid=(await getAuth().verifyIdToken(token)).uid}catch{return res.status(401).json({error:"invalid_customer_session"})}}
