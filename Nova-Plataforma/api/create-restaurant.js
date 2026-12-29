@@ -577,10 +577,31 @@ export default async function handler(req,res){
     }
     if(req.method==="GET"){
         const restaurantId=String(req.query.restaurantId||"");if(!/^[a-zA-Z0-9_-]{5,128}$/.test(restaurantId))return res.status(400).json({error:"invalid_restaurant"});
-  const db=getFirestore();const access=await db.collection("userRestaurantAccess").doc(decoded.uid).collection("restaurants").doc(restaurantId).get();
-  if(!access.exists||access.data().active!==true||access.data().role!=="owner")return res.status(403).json({error:"owner_only"});
-  const [subscription,restaurant,planCatalog,billingMetrics]=await Promise.all([db.collection("subscriptions").doc(restaurantId).get(),db.collection("restaurants").doc(restaurantId).get(),db.collection("plans").get(),dishyRestaurantMonthSales(db,restaurantId)]);
+  const db=getFirestore(),restaurantRef=db.collection("restaurants").doc(restaurantId);
+  const [access,restaurant,member]=await Promise.all([
+    db.collection("userRestaurantAccess").doc(decoded.uid).collection("restaurants").doc(restaurantId).get(),
+    restaurantRef.get(),
+    restaurantRef.collection("members").doc(decoded.uid).get()
+  ]);
   if(!restaurant.exists)return res.status(404).json({error:"restaurant_not_found"});
+  const accessData=access.data()||{},memberData=member.data()||{},restaurantData=restaurant.data()||{};
+  const isOwner=(access.exists&&accessData.active===true&&accessData.role==="owner")
+    ||(member.exists&&memberData.active===true&&memberData.role==="owner")
+    ||restaurantData.ownerUid===decoded.uid;
+  if(!isOwner)return res.status(403).json({error:"owner_only"});
+  // Mantém o vínculo centralizado usado pelo Master e pelos demais módulos.
+  // Se o cadastro principal confirmar o proprietário, repara o índice de acesso legado.
+  if(!(access.exists&&accessData.active===true&&accessData.role==="owner")){
+    await db.collection("userRestaurantAccess").doc(decoded.uid).collection("restaurants").doc(restaurantId).set({
+      restaurantId,restaurantName:String(restaurantData.name||memberData.restaurantName||""),
+      role:"owner",active:true,updatedAt:FieldValue.serverTimestamp()
+    },{merge:true});
+  }
+  const [subscription,planCatalog,billingMetrics]=await Promise.all([
+    db.collection("subscriptions").doc(restaurantId).get(),
+    db.collection("plans").get(),
+    dishyRestaurantMonthSales(db,restaurantId)
+  ]);
   let raw=subscription.exists?subscription.data():null;
   // Compatibilidade com o identificador legado "trial", agora exibido como Plano Grátis.
   const planId=raw?.planId||restaurant.data().planId||"trial";
