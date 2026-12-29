@@ -17,6 +17,16 @@ export function billingEnabled(){
  /^[A-Za-z0-9_.-]{2,64}$/.test(String(process.env.DISHY_BILLING_INFINITE_HANDLE||""))&&
  /^inchk_[A-Za-z0-9_-]{10,}$/.test(String(process.env.DISHY_BILLING_INFINITE_API_KEY||""));
 }
+export function revenueBillingEnabled(){
+ return process.env.DISHY_BILLING_ENABLED==="true"&&
+ process.env.DISHY_BILLING_MERCHANT_REVIEWED==="true"&&
+ /^[A-Za-z0-9_.-]{2,64}$/.test(String(process.env.DISHY_BILLING_INFINITE_HANDLE||""))&&
+ /^inchk_[A-Za-z0-9_-]{10,}$/.test(String(process.env.DISHY_BILLING_INFINITE_API_KEY||""));
+}
+export function revenueBillingMerchant(){
+ if(!revenueBillingEnabled())throw Error("billing_not_configured");
+ return {handle:String(process.env.DISHY_BILLING_INFINITE_HANDLE),apiKey:String(process.env.DISHY_BILLING_INFINITE_API_KEY)};
+}
 export function billingMerchant(){
  const handle=String(process.env.DISHY_BILLING_INFINITE_HANDLE||"");
  const apiKey=String(process.env.DISHY_BILLING_INFINITE_API_KEY||"");
