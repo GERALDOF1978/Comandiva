@@ -28,6 +28,21 @@ export function revenueTier(grossCents){
  const value=Math.max(0,Number(grossCents)||0);
  return DISHY_REVENUE_TIERS.find(t=>t.maxCents===null||value<=t.maxCents)||DISHY_REVENUE_TIERS[DISHY_REVENUE_TIERS.length-1];
 }
+export function orderTimestampMs(order){
+ const value=order?.createdAt;
+ const created=value?.toDate?.()||(typeof value?.seconds==="number"?new Date(value.seconds*1000):value?new Date(value):null);
+ if(created instanceof Date&&!Number.isNaN(created.getTime()))return created.getTime();
+ const number=String(order?.number??"");
+ if(/^1\\d{12}$/.test(number)){const ms=Number(number);if(Number.isFinite(ms))return ms}
+ return null;
+}
+export function orderBelongsToPeriod(order,period){
+ const ms=orderTimestampMs(order);
+ return ms!==null&&ms>=period.start.getTime()&&ms<period.end.getTime();
+}
+export function sumConfirmedSalesForPeriod(orders,period){
+ return (orders||[]).reduce((total,order)=>total+(orderBelongsToPeriod(order,period)&&isConfirmedSale(order)?Number(order.totalCents):0),0);
+}
 export function isConfirmedSale(order){
  const status=String(order?.status||"").toUpperCase(),method=String(order?.paymentMethod||"").toUpperCase();
  const paid=String(order?.paymentStatus||"").toUpperCase()==="PAID"||(["CASH","CARD_ON_DELIVERY"].includes(method)&&status==="COMPLETED");
