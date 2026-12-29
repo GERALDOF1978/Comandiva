@@ -33,7 +33,7 @@ export function orderTimestampMs(order){
  const created=value?.toDate?.()||(typeof value?.seconds==="number"?new Date(value.seconds*1000):value?new Date(value):null);
  if(created instanceof Date&&!Number.isNaN(created.getTime()))return created.getTime();
  const number=String(order?.number??"");
- if(/^1\\d{12}$/.test(number)){const ms=Number(number);if(Number.isFinite(ms))return ms}
+ if(/^1\d{12}$/.test(number)){const ms=Number(number);if(Number.isFinite(ms))return ms}
  return null;
 }
 export function orderBelongsToPeriod(order,period){
