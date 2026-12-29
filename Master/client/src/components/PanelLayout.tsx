@@ -8,7 +8,7 @@ import { Link, useLocation } from "wouter";
 const NAV_ITEMS = [
   { label: "Dashboard", path: "/", area: null },
   { label: "Restaurantes", path: "/restaurantes", area: "restaurantes" },
-  { label: "Planos", path: "/planos", area: "planos" },
+  { label: "Planos", path: "/planos", area: "planos" },\n  { label: "Assinaturas", path: "/assinaturas", area: "billing" },
   { label: "Auditoria", path: "/auditoria", area: "auditoria" },
   { label: "Equipe", path: "/equipe", area: "equipe" },
   { label: "Manutenção", path: "/manutencao", area: "manutencao" },
