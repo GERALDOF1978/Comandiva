@@ -49,7 +49,7 @@ export default function Subscriptions() {
       statusLabels[row.status] ?? row.status, row.gateway ?? "",
     ]);
     const csv = [header, ...lines].map(line => line.map(value => `"${String(value).replace(/"/g, '""')}"`).join(";")).join("\n");
-    const blob = new Blob(["\\ufeff", csv], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
