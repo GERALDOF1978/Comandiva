@@ -19,7 +19,7 @@ export function monthKeyForTimestamp(value){
  return saoPauloMonthWindow(Number.isFinite(ms)?ms:Date.now()).key;
 }
 export function nextMonthKey(key){
- const match=/^(\\d{4})-(\\d{2})$/.exec(String(key||""));
+ const match=/^(\d{4})-(\d{2})$/.exec(String(key||""));
  if(!match)return "";
  const next=new Date(Date.UTC(Number(match[1]),Number(match[2]),1));
  return next.getUTCFullYear()+"-"+String(next.getUTCMonth()+1).padStart(2,"0");
