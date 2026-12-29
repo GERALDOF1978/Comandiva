@@ -715,6 +715,8 @@ export async function listMonthlyBillingLedgerForPanel(year: number, month: numb
       contactEmail: restaurants.contactEmail,
       subscriptionId: subscriptions.id,
       subscriptionStatus: subscriptions.status,
+      startedAt: subscriptions.startedAt,
+      canceledAt: subscriptions.canceledAt,
       currentPeriodStart: subscriptions.currentPeriodStart,
       currentPeriodEnd: subscriptions.currentPeriodEnd,
       nextBillingAt: subscriptions.nextBillingAt,
@@ -742,8 +744,8 @@ export async function listMonthlyBillingLedgerForPanel(year: number, month: numb
     .orderBy(restaurants.name, desc(billingPayments.createdAt));
 
   const now = Date.now();
-  return rows.map(row => {
-    const dueAt = row.nextBillingAt ?? row.currentPeriodEnd;
+  return rows.filter(row => row.startedAt < periodEnd && (row.paymentId || !row.canceledAt || row.canceledAt >= periodStart)).map(row => {
+    const dueAt = row.paymentId ? null : (row.nextBillingAt ?? row.currentPeriodEnd);
     const status = row.paymentId
       ? row.paymentStatus!
       : row.planPriceCents === 0
