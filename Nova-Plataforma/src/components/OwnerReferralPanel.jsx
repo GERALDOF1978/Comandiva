@@ -35,7 +35,7 @@ export default function OwnerReferralPanel({user,membership}){
 
  async function copyCode(){
   if(!data.reseller?.code)return;
-  const text="Conheça o Dishy! Use meu código de indicação "+data.reseller.code+" ao cadastrar seu estabelecimento.";
+  const text="Conheça o Dishy! Faça seu cadastro em https://dishy.com.br/cadastro e informe meu código de indicação "+data.reseller.code+" para vincular sua loja à minha indicação.";
   try{await navigator.clipboard.writeText(text);setMessage("Código e mensagem copiados.");}
   catch{window.prompt("Copie sua mensagem de indicação:",text);}
  }
