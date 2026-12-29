@@ -10,14 +10,10 @@ export default function SubscriptionBillingPanel({user,membership}){
  useEffect(()=>{refresh();const timer=setInterval(refresh,60000);return()=>clearInterval(timer)},[user.uid,restaurantId]);
  const restriction=data?.billingRestriction;
  return <section style={{marginTop:22}} aria-label="Mensalidades e pagamentos">
-  <h3>Faturamento e mensalidades</h3>
-  <p style={{color:"#aebacb"}}>A mensalidade é calculada automaticamente pelo faturamento bruto confirmado do mês anterior. A fatura vence em até 5 dias e pode ser paga por Pix ou cartão pela InfinitePay.</p>
+  <h3>Histórico de mensalidades</h3>
+  <p style={{color:"#aebacb"}}>Consulte as faturas calculadas pelo faturamento bruto do mês anterior. O prazo para pagamento é de 5 dias, por Pix ou cartão.</p>
   {loading?<p>Consultando faturamento...</p>:data&&<>
-   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:10,marginBottom:14}}>
-    <article style={{border:"1px solid #42516a",borderRadius:12,padding:13}}><small>Faturamento deste mês</small><h3 style={{margin:"6px 0"}}>{money(data.grossCents)}</h3><small>{data.monthKey||""}</small></article>
-    <article style={{border:"1px solid #42516a",borderRadius:12,padding:13}}><small>Faixa calculada</small><h3 style={{margin:"6px 0"}}>{data.tier?.name||"—"}</h3><small>{data.tier?.label||""}</small></article>
-    <article style={{border:"1px solid #42516a",borderRadius:12,padding:13}}><small>Mensalidade estimada</small><h3 style={{margin:"6px 0"}}>{money(data.tier?.priceCents)}</h3><small>Conforme as vendas confirmadas</small></article>
-   </div>
+   
    {restriction?.type==="free_tier_cap"&&<p role="status" style={{padding:12,borderRadius:10,background:"#4a2d22",color:"#ffe1c3"}}>Existe uma mensalidade pendente. {restriction.effectiveMonth&&"A partir de "+monthLabel(restriction.effectiveMonth)+", novos pedidos ficam limitados ao faturamento de R$ 2.000 no mês. "}A conta, o painel e o cardápio continuam acessíveis. Regularize a fatura para retirar o limite. {restriction.limitReachedMonth===data.monthKey?"O limite foi atingido e novos pedidos estão pausados; o responsável foi notificado.":""}</p>}
    {!data.enabled&&<p role="status" style={{padding:12,borderRadius:10,background:"#3b3428",color:"#f6dfb6"}}>A cobrança automática está aguardando a validação final da configuração comercial da InfinitePay.</p>}
    <h4 style={{margin:"18px 0 8px"}}>Faturas</h4>
