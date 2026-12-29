@@ -37,6 +37,9 @@ async function getRestaurantPlanModules(db,restaurantId){
     throw error;
   }
 }
+function dishyCurrentMonthStart(){const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit"}).formatToParts(new Date());const year=Number(parts.find(x=>x.type==="year")?.value),month=Number(parts.find(x=>x.type==="month")?.value);return new Date(Date.UTC(year,month-1,1)+3*60*60*1000)}
+function dishyRevenueTier(grossCents){const value=Math.max(0,Number(grossCents)||0);if(value<=200000)return {label:"Até R$ 2.000",priceCents:0,priceLabel:"Grátis"};if(value<=499900)return {label:"R$ 2.001 a R$ 4.999",priceCents:5990,priceLabel:"R$ 59,90"};if(value<=1000000)return {label:"R$ 5.000 a R$ 10.000",priceCents:8900,priceLabel:"R$ 89,00"};return {label:"Acima de R$ 10.000",priceCents:15900,priceLabel:"R$ 159,00"}}
+async function dishyRestaurantMonthSales(db,restaurantId){const start=dishyCurrentMonthStart(),orders=await db.collection("restaurants").doc(restaurantId).collection("orders").where("createdAt",">=",start).get();let grossCents=0,orderCount=0;for(const snap of orders.docs){const order=snap.data()||{},status=String(order.status||"").toUpperCase(),method=String(order.paymentMethod||"").toUpperCase(),paid=String(order.paymentStatus||"").toUpperCase()==="PAID"||(["CASH","CARD_ON_DELIVERY"].includes(method)&&status==="COMPLETED"),amount=Number(order.totalCents||0);if(!paid||status==="CANCELLED"||!Number.isSafeInteger(amount)||amount<=0)continue;grossCents+=amount;orderCount++}return {grossCents,orderCount,monthStart:start.toISOString(),tier:dishyRevenueTier(grossCents)}}
 function slugify(v){return v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,50)}
 export default async function handler(req,res){
   if(req.method!=="POST"&&req.method!=="GET") return res.status(405).json({error:"method_not_allowed"});
@@ -574,7 +577,7 @@ export default async function handler(req,res){
         const restaurantId=String(req.query.restaurantId||"");if(!/^[a-zA-Z0-9_-]{5,128}$/.test(restaurantId))return res.status(400).json({error:"invalid_restaurant"});
   const db=getFirestore();const access=await db.collection("userRestaurantAccess").doc(decoded.uid).collection("restaurants").doc(restaurantId).get();
   if(!access.exists||access.data().active!==true||access.data().role!=="owner")return res.status(403).json({error:"owner_only"});
-  const [subscription,restaurant,planCatalog]=await Promise.all([db.collection("subscriptions").doc(restaurantId).get(),db.collection("restaurants").doc(restaurantId).get(),db.collection("plans").get()]);
+  const [subscription,restaurant,planCatalog,billingMetrics]=await Promise.all([db.collection("subscriptions").doc(restaurantId).get(),db.collection("restaurants").doc(restaurantId).get(),db.collection("plans").get(),dishyRestaurantMonthSales(db,restaurantId)]);
   if(!restaurant.exists)return res.status(404).json({error:"restaurant_not_found"});
   let raw=subscription.exists?subscription.data():null;
   // Compatibilidade com o identificador legado "trial", agora exibido como Plano Grátis.
@@ -590,7 +593,7 @@ export default async function handler(req,res){
   return res.status(200).json({
     subscription:{planId,status:raw?.status==="trial"?"active":raw?.status||"unknown",updatedAt:iso(raw?.updatedAt)},
     plan:plan?.exists?{name:planId==="trial"?"Plano Grátis":plan.data().name,priceCents:plan.data().priceCents,active:plan.data().active,modules:normalizePlanModules(plan.data().modules)}:(planId==="trial"?{name:"Plano Grátis",priceCents:0,active:true,modules:PLAN_MODULES}:null),
-    availablePlans:[{id:"trial",name:"Plano Grátis",priceCents:0,modules:normalizePlanModules(trialPlan.modules)},...availablePlans]
+    billingMetrics,\n    availablePlans:[{id:"trial",name:"Plano Grátis",priceCents:0,revenueRange:"Até R$ 2.000/mês",modules:normalizePlanModules(trialPlan.modules)},...availablePlans.map(p=>({...p,revenueRange:dishyRevenueTier(p.priceCents).label+" / mês"}))]
   });
 
     }
