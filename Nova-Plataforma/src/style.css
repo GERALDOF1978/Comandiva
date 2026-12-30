@@ -389,6 +389,7 @@
 @media(max-width:760px){.publicMenu .publicHero{padding:30px 22px 54px;min-height:210px}.publicMenu .publicLogo{width:62px;height:62px;border-radius:17px}.publicMenu .publicWelcome{margin:-25px 14px 0;padding:18px;align-items:flex-start}.publicMenu .publicWelcome p{max-width:220px}.publicMenu .publicProfileButton{padding:11px;gap:4px}.publicMenu .publicProfileButton span{display:none}.publicMenu .categoryNav{padding:9px 15px;margin-top:10px}.publicMenu .publicContent{padding:12px 15px 110px}.publicMenu .publicProducts{grid-template-columns:1fr;gap:12px}.publicMenu .publicProduct{padding:13px;min-height:138px}.publicMenu .publicProduct>img,.publicMenu .publicNoImage{width:116px;height:116px}.publicMenu .publicSectionHeading h2{font-size:21px}}
 
 
+.publicMenu .publicHero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,var(--menu-secondary,#101828),#344054)}.publicMenu .publicHeroBackdrop{position:absolute;inset:0;z-index:-1;overflow:hidden}.publicMenu .publicHeroBackdrop img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}.publicMenu .publicHero.hasCover:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(12,20,34,.78),rgba(12,20,34,.48));pointer-events:none}
 /* Identidade independente para cada loja */
 .publicMenu .publicHero{background:linear-gradient(115deg,var(--menu-secondary,#101828),#344054)}
 .publicMenu .publicHero.hasCover{background-size:cover;background-position:center}
