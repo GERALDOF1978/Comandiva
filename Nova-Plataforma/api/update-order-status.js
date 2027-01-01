@@ -5,6 +5,7 @@ import {cert,getApps,initializeApp} from "firebase-admin/app";
 import {FieldValue,getFirestore} from "firebase-admin/firestore";
 import {getAuth} from "firebase-admin/auth";
 import {canAccessAnyModule} from "../src/lib/staffPermissions.js";
+import {isScratchEligible} from "../src/lib/scratchCampaign.js";
 function init(){if(getApps().length)return;const projectId=process.env.FIREBASE_PROJECT_ID,clientEmail=process.env.FIREBASE_CLIENT_EMAIL,privateKey=process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g,"\n");if(!projectId||!clientEmail||!privateKey)throw new Error("Firebase Admin não configurado");initializeApp({credential:cert({projectId,clientEmail,privateKey})})}
 const allowed={PENDING_PAYMENT:["CANCELLED"],RECEIVED:["ACCEPTED","CANCELLED"],ACCEPTED:["PREPARING","CANCELLED"],PREPARING:["READY","CANCELLED"],READY:["OUT_FOR_DELIVERY","COMPLETED","CANCELLED"],OUT_FOR_DELIVERY:["COMPLETED","CANCELLED"]};
 async function issueScratchCoupon(db,restaurantId,orderId){
@@ -15,9 +16,7 @@ async function issueScratchCoupon(db,restaurantId,orderId){
   if(!orderSnap.exists||!campaignSnap.exists||campaignSnap.data()?.enabled!==true||couponSnap.exists)return false;
   const order=orderSnap.data()||{};
   if(order.status!=="COMPLETED"||order.scratchCouponIssuedAt||!order.customerUid)return false;
-  const quantity=(order.items||[]).reduce((sum,item)=>sum+Math.max(0,Number(item.qty)||0),0);
-  const pixEligible=order.paymentMethod==="PIX"&&order.paymentStatus==="PAID"&&Number(order.originalSubtotalCents??order.subtotalCents??0)>=5000;
-  if(!pixEligible&&quantity<3)return false;
+  if(!isScratchEligible(order,campaignSnap.data()))return false;
   const reward=campaignSnap.data()?.reward||{},discountPercent=Math.min(30,Math.max(1,Number(reward.discountPercent)||10)),minimumSubtotalCents=Math.max(0,Number(reward.minimumSubtotalCents)||5000);
   tx.create(couponRef,{code,customerUid:order.customerUid,status:"active",discountPercent,minimumSubtotalCents,sourceOrderId:orderId,createdAt:FieldValue.serverTimestamp(),expiresAt:new Date(Date.now()+30*24*60*60*1000)});
   tx.update(orderRef,{scratchCouponId:orderId,scratchCouponCode:code,scratchCouponIssuedAt:FieldValue.serverTimestamp()});
