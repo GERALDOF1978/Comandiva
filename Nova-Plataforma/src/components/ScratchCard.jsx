@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from "react";
 
 export default function ScratchCard({code,discountPercent=10,minimumCents=5000}){
- const canvasRef=useRef(null),scratching=useRef(false),[revealed,setRevealed]=useState(false),[progress,setProgress]=useState(0);
+ const canvasRef=useRef(null),scratching=useRef(false),scratched=useRef(0),[revealed,setRevealed]=useState(false);
  useEffect(()=>{
   const canvas=canvasRef.current;if(!canvas)return;
   const width=Math.max(260,canvas.clientWidth||300),height=88,dpr=Math.min(2,window.devicePixelRatio||1);
@@ -19,7 +19,7 @@ export default function ScratchCard({code,discountPercent=10,minimumCents=5000})
   const rect=canvas.getBoundingClientRect(),dpr=canvas.width/Math.max(1,rect.width);
   const x=(event.clientX-rect.left)*dpr,y=(event.clientY-rect.top)*dpr;
   ctx.globalCompositeOperation="destination-out";ctx.beginPath();ctx.arc(x,y,22*dpr,0,Math.PI*2);ctx.fill();
-  setProgress(value=>{const next=value+1;if(next>=16){setRevealed(true);scratching.current=false}return next});
+  scratched.current+=1;if(scratched.current>=16){setRevealed(true);scratching.current=false}
  }
  const money=(Number(minimumCents||0)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
  return <div style={{position:"relative",overflow:"hidden",borderRadius:16,border:"1px solid #f2c36d",background:"linear-gradient(135deg,#fff8e7,#ffedc2)",padding:14,marginTop:14,color:"#683b08"}}>
