@@ -15,7 +15,7 @@ async function issueScratchCoupon(db,restaurantId,orderId){
   const [orderSnap,campaignSnap,couponSnap]=await Promise.all([tx.get(orderRef),tx.get(campaignRef),tx.get(couponRef)]);
   if(!orderSnap.exists||!campaignSnap.exists||campaignSnap.data()?.enabled!==true||couponSnap.exists)return false;
   const order=orderSnap.data()||{};
-  if(order.status!=="COMPLETED"||order.scratchCouponIssuedAt||!order.customerUid)return false;
+  if(order.status!=="COMPLETED"||order.source!=="PUBLIC_MENU"||order.scratchCouponIssuedAt||!order.customerUid)return false;
   if(!isScratchEligible(order,campaignSnap.data()))return false;
   const reward=campaignSnap.data()?.reward||{},discountPercent=Math.min(30,Math.max(1,Number(reward.discountPercent)||10)),minimumSubtotalCents=Math.max(0,Number(reward.minimumSubtotalCents)||5000);
   tx.create(couponRef,{code,customerUid:order.customerUid,status:"active",discountPercent,minimumSubtotalCents,sourceOrderId:orderId,createdAt:FieldValue.serverTimestamp(),expiresAt:new Date(Date.now()+30*24*60*60*1000)});
