@@ -34,7 +34,7 @@ export default async function handler(req,res){
   if(!map.exists)return res.status(404).json({error:"restaurant_not_found"});
   const restaurantId=map.data().restaurantId;
   const snap=await db.collection("restaurants").doc(restaurantId).collection("orders").where("customerUid","==",uid).limit(100).get();
-  const orders=snap.docs.map(d=>{const x=d.data();return {id:d.id,number:x.number,status:x.status,channel:x.channel,paymentStatus:x.paymentStatus,totalCents:x.totalCents,items:(x.items||[]).map(i=>({name:i.name,qty:i.qty,totalCents:i.totalCents})),createdAt:x.createdAt?.toDate?.()?.toISOString()||null}}).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+  const orders=snap.docs.map(d=>{const x=d.data();return {id:d.id,number:x.number,status:x.status,channel:x.channel,paymentStatus:x.paymentStatus,totalCents:x.totalCents,items:(x.items||[]).map(i=>({name:i.name,qty:i.qty,totalCents:i.totalCents})),scratchCoupon:x.scratchCouponCode?{code:x.scratchCouponCode,discountPercent:10,minimumSubtotalCents:5000,issuedAt:x.scratchCouponIssuedAt?.toDate?.()?.toISOString()||null}:null,createdAt:x.createdAt?.toDate?.()?.toISOString()||null}}).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
   return res.status(200).json({orders});
  }catch(e){console.error("customer-orders",e);return res.status(e.code?.startsWith?.("auth/")?401:500).json({error:"orders_unavailable"})}
 }
