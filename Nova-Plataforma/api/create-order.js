@@ -86,7 +86,7 @@ async function reconcile(db,restaurantId,orderId,payment){
     if(order.providerPaymentId&&String(order.providerPaymentId)!==String(payment.id))return;
     if(order.paymentStatus==="PAID"||order.status==="CANCELLED")return;
     const approved=payment.status==="approved",paymentFailed=["rejected","cancelled","expired"].includes(String(payment.status||"").toLowerCase());
-    const couponSnap=order.scratchCouponId?await tx.get(db.collection("restaurants").doc(restaurantId).collection("scratchCoupons").doc(order.scratchCouponId)):null;
+    const couponId=order.appliedScratchCouponId||order.scratchCouponId;const couponSnap=couponId?await tx.get(db.collection("restaurants").doc(restaurantId).collection("scratchCoupons").doc(couponId)):null;
     if(approved&&order.tabId){const tabRef=db.collection("restaurants").doc(restaurantId).collection("tabs").doc(order.tabId);const tab=await tx.get(tabRef);if(tab.exists&&tab.data().pixPayment?.paymentId===String(payment.id)&&tab.data().status==="BILL_REQUESTED"){tx.update(tabRef,{status:"CLOSED",paymentMethod:"PIX",financeOrderId:orderId,closedAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()})}}
     tx.update(ref,{providerPaymentId:String(payment.id),providerPaymentStatus:String(payment.status),paymentStatus:approved?"PAID":payment.status==="rejected"||payment.status==="cancelled"?"FAILED":"PENDING",...(approved?{status:order.source==="POS"&&order.requiresPreparation===false?"READY":"RECEIVED",paidAt:FieldValue.serverTimestamp()}:{}),updatedAt:FieldValue.serverTimestamp()});
     if(paymentFailed&&couponSnap?.exists&&couponSnap.data()?.reservedByOrderId===orderId)tx.update(couponSnap.ref,{status:"active",reservedByOrderId:FieldValue.delete(),reservedAt:FieldValue.delete()});
