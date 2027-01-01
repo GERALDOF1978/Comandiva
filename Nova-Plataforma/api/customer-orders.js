@@ -33,8 +33,16 @@ export default async function handler(req,res){
   const db=getFirestore(),map=await db.collection("restaurantSlugs").doc(slug).get();
   if(!map.exists)return res.status(404).json({error:"restaurant_not_found"});
   const restaurantId=map.data().restaurantId;
-  const snap=await db.collection("restaurants").doc(restaurantId).collection("orders").where("customerUid","==",uid).limit(100).get();
-  const orders=snap.docs.map(d=>{const x=d.data();return {id:d.id,number:x.number,status:x.status,channel:x.channel,paymentStatus:x.paymentStatus,totalCents:x.totalCents,items:(x.items||[]).map(i=>({name:i.name,qty:i.qty,totalCents:i.totalCents})),scratchCoupon:x.scratchCouponCode?{code:x.scratchCouponCode,discountPercent:10,minimumSubtotalCents:5000,issuedAt:x.scratchCouponIssuedAt?.toDate?.()?.toISOString()||null}:null,createdAt:x.createdAt?.toDate?.()?.toISOString()||null}}).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
-  return res.status(200).json({orders});
+  const restaurant=db.collection("restaurants").doc(restaurantId);
+  const [snap,ticketSnap,balanceSnap,campaignSnap]=await Promise.all([
+   restaurant.collection("orders").where("customerUid","==",uid).limit(100).get(),
+   restaurant.collection("scratchTickets").where("customerUid","==",uid).limit(100).get(),
+   restaurant.collection("scratchBalances").doc(uid).get(),
+   restaurant.collection("settings").doc("scratchFidelity").get()
+  ]);
+  const tickets=ticketSnap.docs.map(d=>{const x=d.data()||{};return {id:d.id,sourceOrderId:x.sourceOrderId,reward:x.reward||{},status:x.status||"available",code:x.code||"",expiresAt:x.expiresAt?.toDate?.()?.toISOString()||null,createdAt:x.createdAt?.toDate?.()?.toISOString()||null}});
+  const orders=snap.docs.map(d=>{const x=d.data();return {id:d.id,number:x.number,status:x.status,channel:x.channel,paymentStatus:x.paymentStatus,totalCents:x.totalCents,items:(x.items||[]).map(i=>({name:i.name,qty:i.qty,totalCents:i.totalCents})),scratchTickets:tickets.filter(t=>t.sourceOrderId===d.id),scratchCoupon:x.scratchCouponCode?{code:x.scratchCouponCode,discountPercent:10,minimumSubtotalCents:5000,issuedAt:x.scratchCouponIssuedAt?.toDate?.()?.toISOString()||null}:null,createdAt:x.createdAt?.toDate?.()?.toISOString()||null}}).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+  const threshold=Math.max(100,Number(campaignSnap.data()?.thresholdCents)||10000);
+  return res.status(200).json({orders,scratchFidelity:{balanceCents:Number(balanceSnap.data()?.balanceCents)||0,thresholdCents:threshold,tickets:tickets.filter(t=>t.status==="available")}});
  }catch(e){console.error("customer-orders",e);return res.status(e.code?.startsWith?.("auth/")?401:500).json({error:"orders_unavailable"})}
 }
