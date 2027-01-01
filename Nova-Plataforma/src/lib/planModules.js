@@ -3,9 +3,9 @@ export const WHATSAPP_ASSISTANT_MODULE="Assistente de WhatsApp";
 export const PLAN_MODULES=[
   "Início","Pedidos","Cardápio","Clientes","Financeiro","Cozinha","PDV",
   "Mesas e comandas","Delivery","Entregadores","Dishy TV","Promoções","Marketing",
-  "Configurações","Meu plano","Funcionários e permissões","Equipe em serviço",WHATSAPP_ASSISTANT_MODULE
+  "Configurações","Meu plano","Funcionários e permissões","Equipe em serviço","Fidelidade",WHATSAPP_ASSISTANT_MODULE
 ];
-export const PLAN_ALWAYS_AVAILABLE=["Início","Configurações","Meu plano","Dishy TV"];
+export const PLAN_ALWAYS_AVAILABLE=["Início","Configurações","Meu plano","Dishy TV","Fidelidade"];
 export const PLAN_OPTIONAL_MODULES=PLAN_MODULES.filter(value=>!PLAN_ALWAYS_AVAILABLE.includes(value));
 export function normalizePlanModules(modules){
   if(!Array.isArray(modules))return PLAN_MODULES.filter(value=>value!==WHATSAPP_ASSISTANT_MODULE); // planos anteriores e teste não configurado
