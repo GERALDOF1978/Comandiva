@@ -272,13 +272,30 @@ export default async function handler(req,res){
     const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"").trim();
     if(token){try{customerUid=(await getAuth().verifyIdToken(token)).uid}catch{return res.status(401).json({error:"invalid_customer_session"})}}
     const originalSubtotalCents=totalCents;
-    let discountCents=0,scratchCoupon=null;
-    if(customerUid&&originalSubtotalCents>=5000){
+    let discountCents=0,scratchCoupon=null,scratchRewardType="",scratchRewardProduct="";
+    if(customerUid){
       try{
         const couponDocs=await db.collection("restaurants").doc(restaurantId).collection("scratchCoupons").where("customerUid","==",customerUid).limit(100).get();
         const now=Date.now();
-        const candidates=couponDocs.docs.filter(d=>{const c=d.data()||{},expires=c.expiresAt?.toMillis?.()??(c.expiresAt instanceof Date?c.expiresAt.getTime():Number(c.expiresAt||0));return c.status==="active"&&(!expires||expires>now)&&Number(c.minimumSubtotalCents||5000)<=originalSubtotalCents}).sort((a,b)=>{const at=a.data().createdAt?.toMillis?.()||0,bt=b.data().createdAt?.toMillis?.()||0;return bt-at});
-        if(candidates.length){const selected=candidates[0],coupon=selected.data();discountCents=scratchDiscountCents(originalSubtotalCents,coupon);if(discountCents>0){scratchCoupon={id:selected.id,ref:selected.ref,code:String(coupon.code||"")};totalCents=Math.max(0,originalSubtotalCents-discountCents)}}
+        const candidates=couponDocs.docs.filter(d=>{const c=d.data()||{},expires=c.expiresAt?.toMillis?.()??(c.expiresAt instanceof Date?c.expiresAt.getTime():Number(c.expiresAt||0));return c.status==="active"&&(!expires||expires>now)&&Number(c.minimumSubtotalCents??5000)<=originalSubtotalCents}).sort((a,b)=>{const at=a.data().createdAt?.toMillis?.()||0,bt=b.data().createdAt?.toMillis?.()||0;return bt-at});
+        for(const selected of candidates){
+          const coupon=selected.data()||{},type=String(coupon.rewardType||"percent");
+          let value=0,product=null;
+          if(type==="free_delivery"&&channel==="DELIVERY")value=deliveryFeeCents;
+          else if(type==="product"){
+            const key=clean(coupon.reward?.productName||coupon.productName||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+            product=items.find(item=>key&&clean(item.name).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase()===key&&Number(item.qty)>0);
+            if(product)value=Math.min(Number(product.unitPriceCents)||0,Number(product.totalCents)||0);
+          }else value=scratchDiscountCents(originalSubtotalCents,coupon);
+          if(value<=0)continue;
+          discountCents=value;
+          if(type==="free_delivery")deliveryFeeCents=0;
+          else if(type==="product"&&product){product.totalCents=Math.max(0,product.totalCents-value);product.scratchFreeQty=1;totalCents=Math.max(0,originalSubtotalCents-value)}
+          else totalCents=Math.max(0,originalSubtotalCents-value);
+          scratchCoupon={id:selected.id,ref:selected.ref,code:String(coupon.code||"")};
+          scratchRewardType=type;scratchRewardProduct=product?.name||"";
+          break;
+        }
       }catch(e){console.error("scratch_coupon_lookup_failed",e.message)}
     }
     const orderTotalCents=totalCents+deliveryFeeCents;
@@ -291,7 +308,7 @@ export default async function handler(req,res){
     if(changeForCents!==null&&(!Number.isSafeInteger(changeForCents)||changeForCents<totalCents+deliveryFeeCents||changeForCents>100000000))return res.status(400).json({error:"invalid_change_amount"});
     const number=Date.now();
     try{
-      const orderData=stripUndefined({number,channel,status:["PIX","CARD_ONLINE"].includes(paymentMethod)?"PENDING_PAYMENT":"RECEIVED",paymentStatus:"PENDING",paymentMethod,...(isScheduledClosed?{scheduledFor,scheduledOrder:true,scheduledChannel:channel}:{}),changeForCents,deliveryPinHash:pinHash,deliveryPinSalt:pinSalt,deliveryPinAttempts:0,subtotalCents:totalCents,originalSubtotalCents,discountCents,...(scratchCoupon?{appliedScratchCouponId:scratchCoupon.id,appliedScratchCouponCode:scratchCoupon.code}:{}),deliveryFeeCents,originalDeliveryFeeCents,totalCents:totalCents+deliveryFeeCents,customerUid,customerSnapshot:{name,phone},notes:clean(body.notes).slice(0,500),deliverySnapshot:channel==="DELIVERY"?{cep:clean(body.delivery.cep),address:clean(body.delivery.address),number:clean(body.delivery.number),complement:clean(body.delivery.complement),neighborhood:clean(body.delivery.neighborhood),city:clean(body.delivery.city),state:clean(body.delivery.state),latitude:null,longitude:null,...deliveryMeta}:null,table:channel==="TABLE"?clean(body.table):null,items,source:"PUBLIC_MENU",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+      const orderData=stripUndefined({number,channel,status:["PIX","CARD_ONLINE"].includes(paymentMethod)?"PENDING_PAYMENT":"RECEIVED",paymentStatus:"PENDING",paymentMethod,...(isScheduledClosed?{scheduledFor,scheduledOrder:true,scheduledChannel:channel}:{}),changeForCents,deliveryPinHash:pinHash,deliveryPinSalt:pinSalt,deliveryPinAttempts:0,subtotalCents:totalCents,originalSubtotalCents,discountCents,...(scratchCoupon?{appliedScratchCouponId:scratchCoupon.id,appliedScratchCouponCode:scratchCoupon.code,appliedScratchRewardType:scratchRewardType,...(scratchRewardProduct?{appliedScratchRewardProduct:scratchRewardProduct}:{})}:{}),deliveryFeeCents,originalDeliveryFeeCents,totalCents:totalCents+deliveryFeeCents,customerUid,customerSnapshot:{name,phone},notes:clean(body.notes).slice(0,500),deliverySnapshot:channel==="DELIVERY"?{cep:clean(body.delivery.cep),address:clean(body.delivery.address),number:clean(body.delivery.number),complement:clean(body.delivery.complement),neighborhood:clean(body.delivery.neighborhood),city:clean(body.delivery.city),state:clean(body.delivery.state),latitude:null,longitude:null,...deliveryMeta}:null,table:channel==="TABLE"?clean(body.table):null,items,source:"PUBLIC_MENU",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
       if(scratchCoupon){
         await db.runTransaction(async tx=>{
           const couponSnap=await tx.get(scratchCoupon.ref);
