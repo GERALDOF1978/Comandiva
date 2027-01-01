@@ -411,9 +411,9 @@ export default async function handler(req,res){
       const restaurantId=String(req.method==="GET"?req.query?.restaurantId||"":req.body?.restaurantId||"");
       if(!/^[a-zA-Z0-9_-]{5,128}$/.test(restaurantId))return res.status(400).json({error:"invalid_restaurant"});
       const db=getFirestore(),restaurantRef=db.collection("restaurants").doc(restaurantId);
-      const [restaurant,member]=await Promise.all([restaurantRef.get(),restaurantRef.collection("members").doc(decoded.uid).get()]);
+      const [restaurant,member,linked]=await Promise.all([restaurantRef.get(),restaurantRef.collection("members").doc(decoded.uid).get(),db.collection("userRestaurantAccess").doc(decoded.uid).collection("restaurants").doc(restaurantId).get()]);
       if(!restaurant.exists)return res.status(404).json({error:"restaurant_not_found"});
-      const owner=restaurant.data()?.ownerUid===decoded.uid||(member.exists&&member.data()?.active===true&&member.data()?.role==="owner");
+      const owner=restaurant.data()?.ownerUid===decoded.uid||(member.exists&&member.data()?.active===true&&member.data()?.role==="owner"&&linked.exists&&linked.data()?.active===true&&linked.data()?.role==="owner");
       if(!owner)return res.status(403).json({error:"owner_only"});
       const ref=restaurantRef.collection("settings").doc("scratchFidelity");
       if(req.method==="GET"){const snap=await ref.get();return res.status(200).json({campaign:snap.exists?snap.data():null})}
