@@ -43,9 +43,10 @@ export default async function handler(req,res){
    restaurant.collection("scratchCoupons").where("customerUid","==",uid).limit(100).get()
   ]);
   const tickets=ticketSnap.docs.map(d=>{const x=d.data()||{};return {id:d.id,sourceOrderId:x.sourceOrderId,reward:x.reward||{},status:x.status||"available",code:x.code||"",expiresAt:x.expiresAt?.toDate?.()?.toISOString()||null,createdAt:x.createdAt?.toDate?.()?.toISOString()||null}});
+  const scratchCoupons=couponSnap.docs.map(d=>{const x=d.data()||{};return {id:d.id,code:String(x.code||""),rewardType:String(x.rewardType||"percent"),reward:x.reward||{},minimumSubtotalCents:Number(x.minimumSubtotalCents??5000),expiresAt:x.expiresAt?.toDate?.()?.toISOString()||null,status:String(x.status||"")}}).filter(c=>c.status==="active"&&c.code);
   const orders=snap.docs.map(d=>{const x=d.data();return {id:d.id,number:x.number,status:x.status,channel:x.channel,paymentStatus:x.paymentStatus,totalCents:x.totalCents,items:(x.items||[]).map(i=>({name:i.name,qty:i.qty,totalCents:i.totalCents})),scratchTickets:tickets.filter(t=>t.sourceOrderId===d.id),scratchCoupon:x.scratchCouponCode?{code:x.scratchCouponCode,discountPercent:10,minimumSubtotalCents:5000,issuedAt:x.scratchCouponIssuedAt?.toDate?.()?.toISOString()||null}:null,createdAt:x.createdAt?.toDate?.()?.toISOString()||null}}).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
   const threshold=Math.max(100,Number(campaignSnap.data()?.thresholdCents)||10000);
   const fidelityActive=campaignSnap.data()?.enabled===true&&masterCampaignSnap.data()?.enabled===true;
-  return res.status(200).json({orders,scratchFidelity:fidelityActive?{balanceCents:Number(balanceSnap.data()?.balanceCents)||0,thresholdCents:threshold,tickets:tickets.filter(t=>t.status==="available")}:null});
+  return res.status(200).json({orders,scratchCoupons,scratchFidelity:fidelityActive?{balanceCents:Number(balanceSnap.data()?.balanceCents)||0,thresholdCents:threshold,tickets:tickets.filter(t=>t.status==="available")}:null});
  }catch(e){console.error("customer-orders",e);return res.status(e.code?.startsWith?.("auth/")?401:500).json({error:"orders_unavailable"})}
 }
