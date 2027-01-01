@@ -284,7 +284,7 @@ export default async function handler(req,res){
           if(type==="free_delivery"&&channel==="DELIVERY")value=deliveryFeeCents;
           else if(type==="product"){
             const key=clean(coupon.reward?.productName||coupon.productName||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-            product=items.find(item=>key&&clean(item.name).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase()===key&&Number(item.qty)>0);
+            product=items.find(item=>key&&clean(item.name).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase()===key&&Number(item.qty)>0);
             if(product)value=Math.min(Number(product.unitPriceCents)||0,Number(product.totalCents)||0);
           }else value=scratchDiscountCents(originalSubtotalCents,coupon);
           if(value<=0)continue;
