@@ -406,6 +406,33 @@ export default async function handler(req,res){
       return res.status(201).json({ok:true,orderId:ref.id,code:"PDV-"+ref.id.slice(0,6).toUpperCase(),totalCents,ready});
 
     }
+    if(actionName==="scratchFidelity"){
+      res.setHeader("Cache-Control","private, no-store");
+      const restaurantId=String(req.method==="GET"?req.query?.restaurantId||"":req.body?.restaurantId||"");
+      if(!/^[a-zA-Z0-9_-]{5,128}$/.test(restaurantId))return res.status(400).json({error:"invalid_restaurant"});
+      const db=getFirestore(),restaurantRef=db.collection("restaurants").doc(restaurantId);
+      const [restaurant,member]=await Promise.all([restaurantRef.get(),restaurantRef.collection("members").doc(decoded.uid).get()]);
+      if(!restaurant.exists)return res.status(404).json({error:"restaurant_not_found"});
+      const owner=restaurant.data()?.ownerUid===decoded.uid||(member.exists&&member.data()?.active===true&&member.data()?.role==="owner");
+      if(!owner)return res.status(403).json({error:"owner_only"});
+      const ref=restaurantRef.collection("settings").doc("scratchFidelity");
+      if(req.method==="GET"){const snap=await ref.get();return res.status(200).json({campaign:snap.exists?snap.data():null})}
+      if(req.method!=="POST")return res.status(405).json({error:"method_not_allowed"});
+      const input=req.body?.campaign||{},thresholdCents=Number(input.thresholdCents),validityDays=Number(input.validityDays||30),prizes=Array.isArray(input.prizes)?input.prizes:[];
+      if(!Number.isSafeInteger(thresholdCents)||thresholdCents<100||thresholdCents>100000000||!Number.isInteger(validityDays)||validityDays<1||validityDays>365||prizes.length<1||prizes.length>30)return res.status(400).json({error:"invalid_campaign"});
+      const allowedTypes=["percent","discount","cashback","free_delivery","product","none"];
+      const cleanPrizes=[];
+      for(const p of prizes){
+        const id=String(p.id||""),name=String(p.name||"").trim(),type=String(p.type||""),value=Number(p.value||0),stock=Number(p.stock||0),weight=Number(p.weight||0);
+        if(!/^[a-zA-Z0-9_-]{1,64}$/.test(id)||!name||name.length>100||!allowedTypes.includes(type)||!Number.isFinite(value)||value<0||value>10000000||!Number.isInteger(stock)||stock<0||stock>1000000||!Number.isFinite(weight)||weight<0||weight>100000)return res.status(400).json({error:"invalid_prize"});
+        if(type==="percent"&&value>100)return res.status(400).json({error:"invalid_prize"});
+        cleanPrizes.push({id,name,type,value,stock,weight,enabled:p.enabled!==false,...(type==="product"?{productName:String(p.productName||"").trim().slice(0,100)}:{})});
+      }
+      const campaign={enabled:input.enabled===true,thresholdCents,validityDays,prizes:cleanPrizes,updatedAt:FieldValue.serverTimestamp(),updatedBy:decoded.uid};
+      await ref.set(campaign,{merge:false});
+      await restaurantRef.collection("audit").add({action:"OWNER_UPDATE_SCRATCH_FIDELITY",enabled:campaign.enabled,thresholdCents,actorUid:decoded.uid,createdAt:FieldValue.serverTimestamp()});
+      return res.status(200).json({ok:true,campaign:{...campaign,updatedAt:new Date().toISOString()}});
+    }
     if(actionName==="scratchCampaigns"){
       const db=getFirestore(),master=await db.collection("platformAdmins").doc(decoded.uid).get();
       if(master.data()?.active!==true)return res.status(403).json({error:"master_access_denied"});
