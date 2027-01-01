@@ -279,7 +279,7 @@ export default async function handler(req,res){
       try{
         const couponDocs=await db.collection("restaurants").doc(restaurantId).collection("scratchCoupons").where("customerUid","==",customerUid).limit(100).get();
         const now=Date.now();
-        const candidates=couponDocs.docs.filter(d=>{const c=d.data()||{},expires=c.expiresAt?.toMillis?.()??(c.expiresAt instanceof Date?c.expiresAt.getTime():Number(c.expiresAt||0));return String(c.code||"").trim().toUpperCase()===requestedCouponCode&&c.status==="active"&&(!expires||expires>now)&&Number(c.minimumSubtotalCents??5000)<=originalSubtotalCents});
+        const candidates=couponDocs.docs.filter(d=>{const c=d.data()||{},expires=c.expiresAt?.toMillis?.()??(c.expiresAt instanceof Date?c.expiresAt.getTime():Number(c.expiresAt||0));return String(c.code||"").trim().toUpperCase()===requestedCouponCode&&c.revealed===true&&c.status==="active"&&(!expires||expires>now)&&Number(c.minimumSubtotalCents??5000)<=originalSubtotalCents});
         if(!candidates.length)return res.status(422).json({error:"invalid_or_ineligible_coupon"});
         for(const selected of candidates){
           const coupon=selected.data()||{},type=String(coupon.rewardType||"percent");
@@ -315,7 +315,7 @@ export default async function handler(req,res){
       if(scratchCoupon){
         await db.runTransaction(async tx=>{
           const couponSnap=await tx.get(scratchCoupon.ref);
-          if(!couponSnap.exists||couponSnap.data()?.status!=="active")throw new Error("scratch_coupon_unavailable");
+          if(!couponSnap.exists||couponSnap.data()?.status!=="active"||couponSnap.data()?.revealed!==true)throw new Error("scratch_coupon_unavailable");
           tx.create(orderRef,orderData);
           tx.update(scratchCoupon.ref,{status:"reserved",reservedByOrderId:orderRef.id,reservedAt:FieldValue.serverTimestamp()});
         });
