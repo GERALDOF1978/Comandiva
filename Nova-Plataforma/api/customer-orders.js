@@ -11,9 +11,24 @@ export default async function handler(req,res){
    init();const h=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
    if(!h)return res.status(401).json({error:"unauthorized"});
    const user=await getAuth().verifyIdToken(h,true);
-   const {restaurantId,orderId,token}=req.body||{};
+   const {action,restaurantId,orderId,token,ticketId}=req.body||{};
+   const db=getFirestore(),restaurant=db.collection("restaurants").doc(String(restaurantId||""));
+   if(action==="REVEAL_SCRATCH_TICKET"){
+    if(!/^[\w-]{5,128}$/.test(String(restaurantId||""))||!/^[\w-]{5,180}$/.test(String(ticketId||"")))return res.status(400).json({error:"invalid_request"});
+    const ticketRef=restaurant.collection("scratchTickets").doc(ticketId),couponRef=restaurant.collection("scratchCoupons").doc(ticketId);
+    const result=await db.runTransaction(async tx=>{
+     const ticketSnap=await tx.get(ticketRef),couponSnap=await tx.get(couponRef);
+     if(!ticketSnap.exists||ticketSnap.data()?.customerUid!==user.uid)return {error:"ticket_not_found"};
+     if(ticketSnap.data()?.revealed===true)return {ok:true,revealed:true,alreadyRevealed:true};
+     const revealedAt=FieldValue.serverTimestamp();
+     tx.update(ticketRef,{revealed:true,revealedAt});
+     if(couponSnap.exists&&couponSnap.data()?.customerUid===user.uid&&couponSnap.data()?.status==="active")tx.update(couponRef,{revealed:true,revealedAt});
+     return {ok:true,revealed:true};
+    });
+    if(result.error)return res.status(404).json({error:result.error});
+    return res.status(200).json(result);
+   }
    if(!/^[\w-]{5,128}$/.test(String(restaurantId||""))||!/^[\w-]{5,128}$/.test(String(orderId||""))||typeof token!=="string"||token.length<50||token.length>4096)return res.status(400).json({error:"invalid_request"});
-   const db=getFirestore(),restaurant=db.collection("restaurants").doc(restaurantId);
    const order=await restaurant.collection("orders").doc(orderId).get();
    if(!order.exists||order.data().customerUid!==user.uid)return res.status(403).json({error:"not_order_owner"});
    const id=createHash("sha256").update(token).digest("hex");
@@ -42,8 +57,8 @@ export default async function handler(req,res){
    db.collection("platformScratchCampaigns").doc(restaurantId).get(),
    restaurant.collection("scratchCoupons").where("customerUid","==",uid).limit(100).get()
   ]);
-  const tickets=ticketSnap.docs.map(d=>{const x=d.data()||{};return {id:d.id,sourceOrderId:x.sourceOrderId,reward:x.reward||{},status:x.status||"available",code:x.code||"",expiresAt:x.expiresAt?.toDate?.()?.toISOString()||null,createdAt:x.createdAt?.toDate?.()?.toISOString()||null}});
-  const scratchCoupons=couponSnap.docs.map(d=>{const x=d.data()||{};return {id:d.id,code:String(x.code||""),rewardType:String(x.rewardType||"percent"),reward:x.reward||{},minimumSubtotalCents:Number(x.minimumSubtotalCents??5000),expiresAt:x.expiresAt?.toDate?.()?.toISOString()||null,status:String(x.status||"")}}).filter(c=>c.status==="active"&&c.code&&(!c.expiresAt||Date.parse(c.expiresAt)>Date.now()));
+  const tickets=ticketSnap.docs.map(d=>{const x=d.data()||{};return {id:d.id,sourceOrderId:x.sourceOrderId,reward:x.reward||{},status:x.status||"available",code:x.code||"",revealed:x.revealed===true,expiresAt:x.expiresAt?.toDate?.()?.toISOString()||null,createdAt:x.createdAt?.toDate?.()?.toISOString()||null}});
+  const scratchCoupons=couponSnap.docs.map(d=>{const x=d.data()||{};return {id:d.id,code:String(x.code||""),rewardType:String(x.rewardType||"percent"),reward:x.reward||{},minimumSubtotalCents:Number(x.minimumSubtotalCents??5000),expiresAt:x.expiresAt?.toDate?.()?.toISOString()||null,status:String(x.status||""),revealed:x.revealed===true}}).filter(c=>c.revealed&&c.code&&["active","reserved","redeemed","used"].includes(c.status));
   const orders=snap.docs.map(d=>{const x=d.data();return {id:d.id,number:x.number,status:x.status,channel:x.channel,paymentStatus:x.paymentStatus,totalCents:x.totalCents,items:(x.items||[]).map(i=>({name:i.name,qty:i.qty,totalCents:i.totalCents})),scratchTickets:tickets.filter(t=>t.sourceOrderId===d.id),scratchCoupon:x.scratchCouponCode?{code:x.scratchCouponCode,discountPercent:10,minimumSubtotalCents:5000,issuedAt:x.scratchCouponIssuedAt?.toDate?.()?.toISOString()||null}:null,createdAt:x.createdAt?.toDate?.()?.toISOString()||null}}).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
   const threshold=Math.max(100,Number(campaignSnap.data()?.thresholdCents)||10000);
   const fidelityActive=campaignSnap.data()?.enabled===true&&masterCampaignSnap.data()?.enabled===true;
