@@ -265,11 +265,21 @@ export default async function handler(req,res){
     }
     if(quoteOnly)return res.status(200).json({ok:true,quote:true,subtotalCents:totalCents,deliveryFeeCents,totalCents:totalCents+deliveryFeeCents,distanceKm:deliveryMeta?.distanceKm??null});
     if(body.expectedDeliveryFeeCents!==undefined&&Number(body.expectedDeliveryFeeCents)!==deliveryFeeCents)return res.status(409).json({error:"delivery_fee_changed",deliveryFeeCents,totalCents:totalCents+deliveryFeeCents});
-    const orderTotalCents=totalCents+deliveryFeeCents;
-    if(!quoteOnly&&entitlement.billingCapCents&&orderTotalCents>Number(entitlement.remainingCents||0)){await notifyRevenueCapReached(db,restaurantId,entitlement.grossCents,entitlement.monthKey).catch(()=>{});return res.status(403).json({error:"monthly_revenue_limit_reached",capCents:entitlement.billingCapCents});}
     let customerUid=null;
     const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"").trim();
     if(token){try{customerUid=(await getAuth().verifyIdToken(token)).uid}catch{return res.status(401).json({error:"invalid_customer_session"})}}
+    const originalSubtotalCents=totalCents;
+    let discountCents=0,scratchCoupon=null;
+    if(customerUid&&originalSubtotalCents>=5000){
+      try{
+        const couponDocs=await db.collection("restaurants").doc(restaurantId).collection("scratchCoupons").where("customerUid","==",customerUid).limit(100).get();
+        const now=Date.now();
+        const candidates=couponDocs.docs.filter(d=>{const c=d.data()||{},expires=c.expiresAt?.toMillis?.()??(c.expiresAt instanceof Date?c.expiresAt.getTime():Number(c.expiresAt||0));return c.status==="active"&&(!expires||expires>now)&&Number(c.minimumSubtotalCents||5000)<=originalSubtotalCents}).sort((a,b)=>{const at=a.data().createdAt?.toMillis?.()||0,bt=b.data().createdAt?.toMillis?.()||0;return bt-at});
+        if(candidates.length){const selected=candidates[0],coupon=selected.data(),percent=Math.min(30,Math.max(1,Number(coupon.discountPercent)||10));discountCents=Math.min(originalSubtotalCents,Math.floor(originalSubtotalCents*percent/100));scratchCoupon={id:selected.id,ref:selected.ref,code:String(coupon.code||"")};totalCents=Math.max(0,originalSubtotalCents-discountCents)}
+      }catch(e){console.error("scratch_coupon_lookup_failed",e.message)}
+    }
+    const orderTotalCents=totalCents+deliveryFeeCents;
+    if(!quoteOnly&&entitlement.billingCapCents&&orderTotalCents>Number(entitlement.remainingCents||0)){await notifyRevenueCapReached(db,restaurantId,entitlement.grossCents,entitlement.monthKey).catch(()=>{});return res.status(403).json({error:"monthly_revenue_limit_reached",capCents:entitlement.billingCapCents});}
     const orderRef=db.collection("restaurants").doc(restaurantId).collection("orders").doc();
     const deliveryPin=channel==="DELIVERY"?String(randomInt(0,10000)).padStart(4,"0"):null;
     const pinSalt=deliveryPin?randomBytes(16).toString("hex"):null;
@@ -278,8 +288,15 @@ export default async function handler(req,res){
     if(changeForCents!==null&&(!Number.isSafeInteger(changeForCents)||changeForCents<totalCents+deliveryFeeCents||changeForCents>100000000))return res.status(400).json({error:"invalid_change_amount"});
     const number=Date.now();
     try{
-      const orderData=stripUndefined({number,channel,status:["PIX","CARD_ONLINE"].includes(paymentMethod)?"PENDING_PAYMENT":"RECEIVED",paymentStatus:"PENDING",paymentMethod,...(isScheduledClosed?{scheduledFor,scheduledOrder:true,scheduledChannel:channel}:{}),changeForCents,deliveryPinHash:pinHash,deliveryPinSalt:pinSalt,deliveryPinAttempts:0,subtotalCents:totalCents,deliveryFeeCents,originalDeliveryFeeCents,totalCents:totalCents+deliveryFeeCents,customerUid,customerSnapshot:{name,phone},notes:clean(body.notes).slice(0,500),deliverySnapshot:channel==="DELIVERY"?{cep:clean(body.delivery.cep),address:clean(body.delivery.address),number:clean(body.delivery.number),complement:clean(body.delivery.complement),neighborhood:clean(body.delivery.neighborhood),city:clean(body.delivery.city),state:clean(body.delivery.state),latitude:null,longitude:null,...deliveryMeta}:null,table:channel==="TABLE"?clean(body.table):null,items,source:"PUBLIC_MENU",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
-      await orderRef.set(orderData);
+      const orderData=stripUndefined({number,channel,status:["PIX","CARD_ONLINE"].includes(paymentMethod)?"PENDING_PAYMENT":"RECEIVED",paymentStatus:"PENDING",paymentMethod,...(isScheduledClosed?{scheduledFor,scheduledOrder:true,scheduledChannel:channel}:{}),changeForCents,deliveryPinHash:pinHash,deliveryPinSalt:pinSalt,deliveryPinAttempts:0,subtotalCents:totalCents,originalSubtotalCents,discountCents,...(scratchCoupon?{scratchCouponId:scratchCoupon.id,scratchCouponCode:scratchCoupon.code}:{}),deliveryFeeCents,originalDeliveryFeeCents,totalCents:totalCents+deliveryFeeCents,customerUid,customerSnapshot:{name,phone},notes:clean(body.notes).slice(0,500),deliverySnapshot:channel==="DELIVERY"?{cep:clean(body.delivery.cep),address:clean(body.delivery.address),number:clean(body.delivery.number),complement:clean(body.delivery.complement),neighborhood:clean(body.delivery.neighborhood),city:clean(body.delivery.city),state:clean(body.delivery.state),latitude:null,longitude:null,...deliveryMeta}:null,table:channel==="TABLE"?clean(body.table):null,items,source:"PUBLIC_MENU",createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
+      if(scratchCoupon){
+        await db.runTransaction(async tx=>{
+          const couponSnap=await tx.get(scratchCoupon.ref);
+          if(!couponSnap.exists||couponSnap.data()?.status!=="active")throw new Error("scratch_coupon_unavailable");
+          tx.create(orderRef,orderData);
+          tx.update(scratchCoupon.ref,{status:"reserved",reservedByOrderId:orderRef.id,reservedAt:FieldValue.serverTimestamp()});
+        });
+      }else await orderRef.set(orderData);
     }catch(err){
       console.error("order-write",{name:err?.name,message:err?.message,code:err?.code,stack:err?.stack});
       const e=new Error("order_write_failed");
@@ -338,6 +355,6 @@ export default async function handler(req,res){
         return res.status(502).json({error:paymentError.message==="payment_email_required"?"payment_email_required":paymentError.message==="payment_not_configured"?"payment_not_configured":"payment_creation_failed",orderId:orderRef.id});
       }
     }
-    return res.status(201).json({ok:true,orderId:orderRef.id,restaurantId,number,subtotalCents:totalCents,deliveryFeeCents,originalDeliveryFeeCents,totalCents:totalCents+deliveryFeeCents,paymentMethod,deliveryPin,payment,status:["PIX","CARD_ONLINE"].includes(paymentMethod)?"PENDING_PAYMENT":"RECEIVED"});
+    return res.status(201).json({ok:true,orderId:orderRef.id,restaurantId,number,subtotalCents:totalCents,deliveryFeeCents,originalDeliveryFeeCents,totalCents:totalCents+deliveryFeeCents,discountCents,paymentMethod,deliveryPin,payment,status:["PIX","CARD_ONLINE"].includes(paymentMethod)?"PENDING_PAYMENT":"RECEIVED"});
   }catch(e){console.error("create-order",e);const code=e?.message||"internal_error";const known=["address_not_found","origin_not_found","destination_not_found","route_not_found","geocoder_unavailable","routing_unavailable","order_write_failed","origin_address_incomplete"];const safe=known.includes(code)?code:code==="Firebase Admin não configurado"?"firebase_admin_not_configured":"internal_error";return res.status(safe==="origin_address_incomplete"?422:safe==="internal_error"?500:502).json({error:safe,...(code==="order_write_failed"?{firestoreCode:e.firestoreCode||"unknown",writeMessage:e.writeMessage||"unknown"}:{})})}
 }
