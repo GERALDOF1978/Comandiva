@@ -18,7 +18,7 @@ async function accumulateScratchTickets(db,restaurantId,orderId){
   const order=orderSnap.data()||{},campaign=settingsSnap.data()||{};
   if(order.status!=="COMPLETED"||order.source!=="PUBLIC_MENU"||!order.customerUid||order.scratchFidelityProcessedAt||campaign.enabled!==true)return {tickets:0};
   const threshold=Math.max(100,Number(campaign.thresholdCents)||10000);
-  const spend=Math.max(0,Math.floor(Number(order.originalSubtotalCents??order.subtotalCents??order.totalCents)||0));
+  const spend=Math.max(0,Math.floor(Number(order.subtotalCents??order.originalSubtotalCents??order.totalCents)||0));
   const balanceRef=restaurantRef.collection("scratchBalances").doc(order.customerUid),balanceSnap=await tx.get(balanceRef);
   const previous=Math.max(0,Number(balanceSnap.data()?.balanceCents)||0),total=previous+spend,count=Math.floor(total/threshold),remaining=total-count*threshold;
   const prizes=Array.isArray(campaign.prizes)?campaign.prizes:[];
