@@ -4,6 +4,7 @@ import {FieldValue,getFirestore} from "firebase-admin/firestore";
 import {resolvePizzaSelection} from "../src/lib/pizzaSelection.js";
 import {marmitaUnitPriceCents} from "../src/lib/marmitaPricing.js";
 import {enabledPaymentMethods} from "../src/lib/paymentMethods.js";
+import {scratchDiscountCents} from "../src/lib/scratchCampaign.js";
 import {enabledServiceModes} from "../src/lib/serviceModes.js";
 import {restaurantMayReceiveOrders} from "../src/lib/subscriptionAccess.js";
 import {isAcceptingOrders,orderAvailability,isValidNextOrderSlot} from "../src/lib/operationalStatus.js";
@@ -275,7 +276,7 @@ export default async function handler(req,res){
         const couponDocs=await db.collection("restaurants").doc(restaurantId).collection("scratchCoupons").where("customerUid","==",customerUid).limit(100).get();
         const now=Date.now();
         const candidates=couponDocs.docs.filter(d=>{const c=d.data()||{},expires=c.expiresAt?.toMillis?.()??(c.expiresAt instanceof Date?c.expiresAt.getTime():Number(c.expiresAt||0));return c.status==="active"&&(!expires||expires>now)&&Number(c.minimumSubtotalCents||5000)<=originalSubtotalCents}).sort((a,b)=>{const at=a.data().createdAt?.toMillis?.()||0,bt=b.data().createdAt?.toMillis?.()||0;return bt-at});
-        if(candidates.length){const selected=candidates[0],coupon=selected.data(),percent=Math.min(30,Math.max(1,Number(coupon.discountPercent)||10));discountCents=Math.min(originalSubtotalCents,Math.floor(originalSubtotalCents*percent/100));scratchCoupon={id:selected.id,ref:selected.ref,code:String(coupon.code||"")};totalCents=Math.max(0,originalSubtotalCents-discountCents)}
+        if(candidates.length){const selected=candidates[0],coupon=selected.data();discountCents=scratchDiscountCents(originalSubtotalCents,coupon);if(discountCents>0){scratchCoupon={id:selected.id,ref:selected.ref,code:String(coupon.code||"")};totalCents=Math.max(0,originalSubtotalCents-discountCents)}}
       }catch(e){console.error("scratch_coupon_lookup_failed",e.message)}
     }
     const orderTotalCents=totalCents+deliveryFeeCents;
