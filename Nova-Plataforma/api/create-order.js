@@ -273,11 +273,14 @@ export default async function handler(req,res){
     if(token){try{customerUid=(await getAuth().verifyIdToken(token)).uid}catch{return res.status(401).json({error:"invalid_customer_session"})}}
     const originalSubtotalCents=totalCents;
     let discountCents=0,scratchCoupon=null,scratchRewardType="",scratchRewardProduct="";
-    if(customerUid){
+    const requestedCouponCode=clean(body.scratchCouponCode||body.couponCode||"").trim().toUpperCase();
+    if(requestedCouponCode&&!customerUid)return res.status(401).json({error:"coupon_login_required"});
+    if(customerUid&&requestedCouponCode){
       try{
         const couponDocs=await db.collection("restaurants").doc(restaurantId).collection("scratchCoupons").where("customerUid","==",customerUid).limit(100).get();
         const now=Date.now();
-        const candidates=couponDocs.docs.filter(d=>{const c=d.data()||{},expires=c.expiresAt?.toMillis?.()??(c.expiresAt instanceof Date?c.expiresAt.getTime():Number(c.expiresAt||0));return c.status==="active"&&(!expires||expires>now)&&Number(c.minimumSubtotalCents??5000)<=originalSubtotalCents}).sort((a,b)=>{const at=a.data().createdAt?.toMillis?.()||0,bt=b.data().createdAt?.toMillis?.()||0;return bt-at});
+        const candidates=couponDocs.docs.filter(d=>{const c=d.data()||{},expires=c.expiresAt?.toMillis?.()??(c.expiresAt instanceof Date?c.expiresAt.getTime():Number(c.expiresAt||0));return String(c.code||"").trim().toUpperCase()===requestedCouponCode&&c.status==="active"&&(!expires||expires>now)&&Number(c.minimumSubtotalCents??5000)<=originalSubtotalCents});
+        if(!candidates.length)return res.status(422).json({error:"invalid_or_ineligible_coupon"});
         for(const selected of candidates){
           const coupon=selected.data()||{},type=String(coupon.rewardType||"percent");
           let value=0,product=null;
@@ -287,7 +290,7 @@ export default async function handler(req,res){
             product=items.find(item=>key&&clean(item.name).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase()===key&&Number(item.qty)>0);
             if(product)value=Math.min(Number(product.unitPriceCents)||0,Number(product.totalCents)||0);
           }else value=scratchDiscountCents(originalSubtotalCents,coupon);
-          if(value<=0)continue;
+          if(value<=0)return res.status(422).json({error:"coupon_not_applicable"});
           discountCents=value;
           if(type==="free_delivery")deliveryFeeCents=0;
           else if(type==="product"&&product){product.totalCents=Math.max(0,product.totalCents-value);product.scratchFreeQty=1;totalCents=Math.max(0,originalSubtotalCents-value)}
@@ -296,7 +299,7 @@ export default async function handler(req,res){
           scratchRewardType=type;scratchRewardProduct=product?.name||"";
           break;
         }
-      }catch(e){console.error("scratch_coupon_lookup_failed",e.message)}
+      }catch(e){console.error("scratch_coupon_lookup_failed",e.message);return res.status(422).json({error:"coupon_validation_failed"})}
     }
     const orderTotalCents=totalCents+deliveryFeeCents;
     if(!quoteOnly&&entitlement.billingCapCents&&orderTotalCents>Number(entitlement.remainingCents||0)){await notifyRevenueCapReached(db,restaurantId,entitlement.grossCents,entitlement.monthKey).catch(()=>{});return res.status(403).json({error:"monthly_revenue_limit_reached",capCents:entitlement.billingCapCents});}
