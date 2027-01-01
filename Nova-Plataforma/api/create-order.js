@@ -352,6 +352,7 @@ export default async function handler(req,res){
       }catch(paymentError){
         console.error("payment-creation",{orderId:orderRef.id,message:paymentError.message});
         await orderRef.update({paymentStatus:"ERROR",paymentError:String(paymentError.message).slice(0,120),updatedAt:FieldValue.serverTimestamp()}).catch(()=>{});
+        if(scratchCoupon)await scratchCoupon.ref.update({status:"active",reservedByOrderId:FieldValue.delete(),reservedAt:FieldValue.delete()}).catch(()=>{});
         return res.status(502).json({error:paymentError.message==="payment_email_required"?"payment_email_required":paymentError.message==="payment_not_configured"?"payment_not_configured":"payment_creation_failed",orderId:orderRef.id});
       }
     }
