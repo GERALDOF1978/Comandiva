@@ -406,6 +406,32 @@ export default async function handler(req,res){
       return res.status(201).json({ok:true,orderId:ref.id,code:"PDV-"+ref.id.slice(0,6).toUpperCase(),totalCents,ready});
 
     }
+    if(actionName==="scratchCampaigns"){
+      const db=getFirestore(),master=await db.collection("platformAdmins").doc(decoded.uid).get();
+      if(master.data()?.active!==true)return res.status(403).json({error:"master_access_denied"});
+      res.setHeader("Cache-Control","private, no-store");
+      if(req.method==="GET"){
+        const snap=await db.collection("platformScratchCampaigns").limit(2000).get();
+        const campaigns=snap.docs.map(d=>({restaurantId:d.id,...d.data()}));
+        return res.status(200).json({campaigns});
+      }
+      if(req.method!=="POST")return res.status(405).json({error:"method_not_allowed"});
+      const restaurantId=String(req.body?.restaurantId||"");
+      const enabled=req.body?.enabled;
+      if(!/^[a-zA-Z0-9_-]{5,128}$/.test(restaurantId)||typeof enabled!=="boolean")return res.status(400).json({error:"invalid_request"});
+      const restaurantRef=db.collection("restaurants").doc(restaurantId),campaignRef=db.collection("platformScratchCampaigns").doc(restaurantId);
+      const now=FieldValue.serverTimestamp();
+      const campaign={restaurantId,enabled,eligibility:{pixSubtotalMinCents:5000,minProductQuantity:3,operator:"OR"},reward:{type:"guaranteed_discount",discountPercent:10,minimumSubtotalCents:5000},updatedAt:now,updatedBy:decoded.uid};
+      try{
+        await db.runTransaction(async tx=>{
+          const restaurant=await tx.get(restaurantRef);
+          if(!restaurant.exists)throw new Error("restaurant_not_found");
+          tx.set(campaignRef,campaign,{merge:true});
+          tx.create(restaurantRef.collection("audit").doc(),{action:"MASTER_SET_SCRATCH_CAMPAIGN",enabled,actorUid:decoded.uid,createdAt:now});
+        });
+      }catch(e){if(e.message==="restaurant_not_found")return res.status(404).json({error:"restaurant_not_found"});throw e}
+      return res.status(200).json({ok:true,campaign:{...campaign,updatedAt:new Date().toISOString()}});
+    }
     if((req.method==="GET"&&req.query.action==="platformBrand")||(req.method==="POST"&&req.body?.action==="platformBrand")){
       const admin=await getFirestore().doc("platformAdmins/"+decoded.uid).get();
       if(!admin.exists||admin.data().active!==true)return res.status(403).json({error:"master_only"});
