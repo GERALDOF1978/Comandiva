@@ -2,9 +2,10 @@ import React,{useEffect,useRef,useState} from "react";
 
 const CONFETTI_COLORS=["#f59e0b","#10b981","#3b82f6","#ef4444","#a855f7","#facc15"];
 
-export default function FidelityScratchCard({ticket}){
- const canvasRef=useRef(null),confettiRef=useRef(null),drawing=useRef(false),revealedRef=useRef(false),frameRef=useRef(null);
- const [revealed,setRevealed]=useState(false);
+export default function FidelityScratchCard({ticket,onReveal}){
+ const canvasRef=useRef(null),confettiRef=useRef(null),drawing=useRef(false),revealedRef=useRef(ticket?.revealed===true),frameRef=useRef(null);
+ const [revealed,setRevealed]=useState(ticket?.revealed===true),[revealError,setRevealError]=useState("");
+ useEffect(()=>{if(ticket?.revealed===true){revealedRef.current=true;setRevealed(true)}},[ticket?.revealed]);
  const reward=ticket?.reward||{};
  const none=reward.type==="none";
  const value=reward.type==="percent"?String(reward.value||0)+"% de desconto":
@@ -41,15 +42,21 @@ export default function FidelityScratchCard({ticket}){
   ctx.save();ctx.globalCompositeOperation="destination-out";ctx.beginPath();
   ctx.arc(x,y,22*Math.min(scaleX,scaleY),0,Math.PI*2);ctx.fill();ctx.restore();
  }
- function checkProgress(){
+ async function checkProgress(){
   const canvas=canvasRef.current,ctx=canvas?.getContext("2d");
   if(!canvas||!ctx||revealedRef.current)return;
   const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
   let transparent=0,sampled=0;
   for(let i=3;i<pixels.length;i+=64){sampled++;if(pixels[i]===0)transparent++}
   if(sampled&&transparent/sampled>=.55){
-   revealedRef.current=true;setRevealed(true);ctx.clearRect(0,0,canvas.width,canvas.height);
-   if(!none)celebrate();
+   try{
+    if(!ticket?.revealed){
+     if(typeof onReveal!=="function")throw new Error("Não foi possível salvar a raspadinha. Tente novamente.");
+     await onReveal(ticket.id);
+    }
+    revealedRef.current=true;setRevealed(true);setRevealError("");ctx.clearRect(0,0,canvas.width,canvas.height);
+    if(!none)celebrate();
+   }catch(e){setRevealError(e?.message||"Não foi possível salvar o resultado. Tente novamente.")}
   }
  }
  function celebrate(){
@@ -76,6 +83,7 @@ export default function FidelityScratchCard({ticket}){
    {!revealed&&<canvas ref={canvasRef} aria-label="Raspe para revelar seu prêmio" onPointerDown={e=>{drawing.current=true;e.currentTarget.setPointerCapture?.(e.pointerId);scratchAt(e)}} onPointerMove={scratchAt} onPointerUp={()=>{drawing.current=false;checkProgress()}} onPointerCancel={()=>{drawing.current=false;checkProgress()}} style={{position:"absolute",inset:0,width:"100%",height:"100%",touchAction:"none",cursor:"crosshair",zIndex:3}}/>}
   </div>
   <div style={{fontSize:12,color:"#64748b",textAlign:"center"}}>{revealed?(none?"Continue acumulando compras para ganhar outra raspadinha.":"Seu prêmio está guardado na sua conta para usar no próximo pedido."):"Passe o dedo ou o mouse sobre o cartão para raspar."}</div>
+  {revealError&&<div role="alert" style={{fontSize:12,color:"#b42318",textAlign:"center"}}>{revealError}</div>}
   {!revealed&&!none&&ticket?.code&&<button type="button" onClick={()=>navigator.clipboard?.writeText(ticket.code)} style={{marginTop:1,padding:"8px 14px",border:0,borderRadius:9,background:"#17365d",color:"#fff",fontWeight:800}}>Copiar cupom</button>}
  </section>
 }
