@@ -34,7 +34,7 @@ async function accumulateScratchTickets(db,restaurantId,orderId){
    const reward=chosen?{id:chosen.id,name:chosen.name,type:chosen.type,value:Number(chosen.value)||0,productName:chosen.productName||""}:{id:"none",name:"Não foi dessa vez! Faça mais um pedido e tente novamente.",type:"none",value:0};
    const ticket={customerUid:order.customerUid,sourceOrderId:orderId,reward,status:"available",code:code(),createdAt:FieldValue.serverTimestamp(),expiresAt:new Date(Date.now()+Math.max(1,Math.min(365,Number(campaign.validityDays)||30))*86400000)};
    tx.create(ticketRef,ticket);created.push(ticketId);
-   if(reward.type!=="none")tx.create(restaurantRef.collection("scratchCoupons").doc(ticketId),{...ticket,discountPercent:reward.type==="percent"?Math.min(100,reward.value):0,minimumSubtotalCents:0,status:"active",ticketId});
+   if(["percent","discount","cashback"].includes(reward.type))tx.create(restaurantRef.collection("scratchCoupons").doc(ticketId),{...ticket,rewardType:reward.type,discountPercent:reward.type==="percent"?Math.min(100,reward.value):0,rewardValueCents:["discount","cashback"].includes(reward.type)?Math.max(0,Math.floor(reward.value)):0,minimumSubtotalCents:0,status:"active",ticketId});
   }
   tx.set(balanceRef,{customerUid:order.customerUid,balanceCents:remaining,lifetimeSpentCents:FieldValue.increment(spend),ticketsEarned:FieldValue.increment(count),updatedAt:FieldValue.serverTimestamp()},{merge:true});
   tx.update(orderRef,{scratchFidelityProcessedAt:FieldValue.serverTimestamp(),scratchFidelityTickets:created,scratchFidelitySpendCents:spend});
