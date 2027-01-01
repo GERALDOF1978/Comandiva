@@ -426,7 +426,7 @@ export default async function handler(req,res){
         const id=String(p.id||""),name=String(p.name||"").trim(),type=String(p.type||""),value=Number(p.value||0),stock=Number(p.stock||0),weight=Number(p.weight||0);
         if(!/^[a-zA-Z0-9_-]{1,64}$/.test(id)||!name||name.length>100||!allowedTypes.includes(type)||!Number.isFinite(value)||value<0||value>10000000||!Number.isInteger(stock)||stock<0||stock>1000000||!Number.isFinite(weight)||weight<0||weight>100000)return res.status(400).json({error:"invalid_prize"});
         if(type==="percent"&&value>100)return res.status(400).json({error:"invalid_prize"});
-        cleanPrizes.push({id,name,type,value,stock,weight,enabled:p.enabled!==false,...(type==="product"?{productName:String(p.productName||"").trim().slice(0,100)}:{})});
+        const minimumSubtotalCents=Number(p.minimumSubtotalCents??5000);if(!Number.isSafeInteger(minimumSubtotalCents)||minimumSubtotalCents<0||minimumSubtotalCents>100000000)return res.status(400).json({error:"invalid_prize"});cleanPrizes.push({id,name,type,value,stock,weight,minimumSubtotalCents,enabled:p.enabled!==false,...(type==="product"?{productName:String(p.productName||"").trim().slice(0,100)}:{})});
       }
       const campaign={enabled:input.enabled===true,thresholdCents,validityDays,prizes:cleanPrizes,updatedAt:FieldValue.serverTimestamp(),updatedBy:decoded.uid};
       await ref.set(campaign,{merge:false});
