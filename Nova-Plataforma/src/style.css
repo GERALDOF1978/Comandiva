@@ -2053,3 +2053,9 @@ body:has(.checkoutBackdrop) .dishyInstallFloating,body:has(.bairroModalBackdrop)
   color:#ffb15c !important;
   filter:drop-shadow(0 2px 3px rgba(0,0,0,.75));
 }
+
+
+/* Banner em vídeo: mantém a foto como poster e o vídeo recortado na mesma área. */
+.publicMenu .publicHeroBackdrop video{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.livePreviewCover{position:relative;overflow:hidden}
+.premiumEntryCover{position:relative;overflow:hidden}
