@@ -5,6 +5,10 @@
       "destination": "/api/index?route=menu-preview&slug=:slug"
     },
     {
+      "source": "/api/sign-cloudinary-upload",
+      "destination": "/api/index?route=sign-cloudinary-upload"
+    },
+    {
       "source": "/api/sync-sheet",
       "destination": "/api/index?route=sync-sheet"
     },

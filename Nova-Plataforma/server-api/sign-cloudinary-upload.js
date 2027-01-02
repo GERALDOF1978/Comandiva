@@ -5,7 +5,7 @@ import {getFirestore} from "firebase-admin/firestore";
 
 function adminApp(){
   if(getApps().length)return getApps()[0];
-  const projectId=process.env.FIREBASE_PROJECT_ID,clientEmail=process.env.FIREBASE_CLIENT_EMAIL,privateKey=process.env.FIREBASE_PRIVATE_KEY?.replace(/\\\\n/g,"\\n");
+  const projectId=process.env.FIREBASE_PROJECT_ID,clientEmail=process.env.FIREBASE_CLIENT_EMAIL,privateKey=process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g,String.fromCharCode(10));
   if(!projectId||!clientEmail||!privateKey)throw new Error("Firebase Admin não configurado");
   return initializeApp({credential:cert({projectId,clientEmail,privateKey})});
 }
@@ -22,7 +22,7 @@ export default async function handler(req,res){
     if(!member.exists||member.data().active!==true||!["owner","manager"].includes(member.data().role))return res.status(403).json({error:"forbidden"});
     const raw=process.env.CLOUDINARY_URL||"";
     const match=raw.match(/^cloudinary:\/\/([^:]+):([^@]+)@([^/?#]+)$/);
-    if(!match) return res.status(503).json({error:"cloudinary_not_configured"});
+    if(!match)return res.status(503).json({error:"cloudinary_not_configured"});
     const [,apiKey,apiSecret,cloudName]=match;
     const timestamp=Math.floor(Date.now()/1000);
     const folder="dishy/banners";
